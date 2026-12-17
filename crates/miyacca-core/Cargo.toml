@@ -1,0 +1,11 @@
+[package]
+name = "miyacca-core"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+repository.workspace = true
+description = "Pure Rust surface calibration math, motion filtering, profiles, and theme schema for Miyacca."
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true

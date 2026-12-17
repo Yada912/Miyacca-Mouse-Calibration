@@ -1,0 +1,16 @@
+{
+  "id": "normal-pad",
+  "name": "Normal Mousepad",
+  "description": "Neutral 1.0x reference baseline with no surface distortion.",
+  "device_kind": "StandardMouse",
+  "global_gain": 1.0,
+  "rotation_deg": 0.0,
+  "polar": {
+    "gains": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+    "angle_offsets_deg": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+  },
+  "smoothing_strength": 0.0,
+  "spike_clamp": 220.0,
+  "baseline_counts_per_ref": 1600.0,
+  "measured_raw_bins": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+}

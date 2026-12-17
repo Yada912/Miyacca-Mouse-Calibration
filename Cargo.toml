@@ -1,0 +1,26 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/miyacca-core",
+    "crates/miyacca-platform",
+    "crates/miyacca-app",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license-file = "LICENSE"
+repository = "https://github.com/Yada912/Miyacca-Mouse-Calibration"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+miyacca-core = { path = "crates/miyacca-core" }
+miyacca-platform = { path = "crates/miyacca-platform" }
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "abort"

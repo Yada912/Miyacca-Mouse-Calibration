@@ -1,0 +1,14 @@
+/target/
+**/*.rs.bk
+.DS_Store
+Thumbs.db
+.vscode/
+*.user
+*.log
+miyacca_config.json
+
+# Graphify temporary cache/sidecars (keep graph.json, GRAPH_REPORT.md, graph.html)
+graphify-out/.graphify_*
+graphify-out/.needs_update
+graphify-out/cache/
+graphify-out/manifest.json

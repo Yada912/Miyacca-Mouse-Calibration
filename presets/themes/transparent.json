@@ -1,0 +1,44 @@
+{
+  "name": "Monochrome Glass",
+  "mode": "Transparent",
+  "colors": {
+    "bg_primary": "#0E0E12",
+    "bg_surface": "#141419",
+    "bg_panel": "#1B1B22",
+    "border": "#484856",
+    "text_primary": "#F4F4F7",
+    "text_muted": "#A0A0AC",
+    "accent_main": "#5CE1E6",
+    "accent_warn": "#F59E0B",
+    "window_alpha": 0.28,
+    "panel_alpha": 0.72
+  },
+  "typography": {
+    "font_size_base": 13.5,
+    "font_size_heading": 17.0,
+    "font_size_small": 11.5,
+    "font_size_mono": 12.5
+  },
+  "geometry": {
+    "corner_radius": 10,
+    "border_width": 1.0,
+    "panel_padding": 12,
+    "item_spacing": 8.0,
+    "window_decorations": true
+  },
+  "layout": {
+    "direction": "Columns",
+    "column_weights": [0.48, 0.52],
+    "density": "Normal",
+    "panel_order": [
+      "StatusBar",
+      "RawVsCalibrated",
+      "PolarDiff",
+      "QuickPresets",
+      "AppRulesSummary"
+    ],
+    "hidden_panels": [],
+    "show_captions": true,
+    "window_size": [880.0, 600.0]
+  }
+}

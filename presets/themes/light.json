@@ -1,0 +1,44 @@
+{
+  "name": "Monochrome Light",
+  "mode": "Light",
+  "colors": {
+    "bg_primary": "#F6F6F7",
+    "bg_surface": "#FFFFFF",
+    "bg_panel": "#EFEFF2",
+    "border": "#D8D8DF",
+    "text_primary": "#141418",
+    "text_muted": "#686874",
+    "accent_main": "#0F766E",
+    "accent_warn": "#D97706",
+    "window_alpha": 1.0,
+    "panel_alpha": 1.0
+  },
+  "typography": {
+    "font_size_base": 13.5,
+    "font_size_heading": 17.0,
+    "font_size_small": 11.5,
+    "font_size_mono": 12.5
+  },
+  "geometry": {
+    "corner_radius": 8,
+    "border_width": 1.0,
+    "panel_padding": 12,
+    "item_spacing": 8.0,
+    "window_decorations": true
+  },
+  "layout": {
+    "direction": "Columns",
+    "column_weights": [0.48, 0.52],
+    "density": "Normal",
+    "panel_order": [
+      "StatusBar",
+      "RawVsCalibrated",
+      "PolarDiff",
+      "QuickPresets",
+      "AppRulesSummary"
+    ],
+    "hidden_panels": [],
+    "show_captions": true,
+    "window_size": [880.0, 600.0]
+  }
+}

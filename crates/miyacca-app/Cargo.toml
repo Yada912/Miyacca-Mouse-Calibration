@@ -1,0 +1,19 @@
+[package]
+name = "miyacca-app"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+repository.workspace = true
+description = "Lightweight Windows mouse surface calibration UI and system tray app."
+
+[[bin]]
+name = "miyacca"
+path = "src/main.rs"
+
+[dependencies]
+miyacca-core.workspace = true
+miyacca-platform.workspace = true
+eframe = "0.31"
+rfd = "0.15"
+serde_json.workspace = true
+tray-icon = "0.20"

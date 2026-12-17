@@ -1,0 +1,16 @@
+{
+  "id": "wood-grain",
+  "name": "Wood Table (Grain)",
+  "description": "Compensates cross-grain drag and subtle desk tilt.",
+  "device_kind": "StandardMouse",
+  "global_gain": 1.06,
+  "rotation_deg": -2.5,
+  "polar": {
+    "gains": [1.0417, 1.0764, 1.1365, 1.1899, 1.1905, 1.1502, 1.0872, 1.0185, 0.9615, 0.9557, 1.003, 1.0748, 1.1489, 1.1794, 1.1489, 1.0913],
+    "angle_offsets_deg": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+  },
+  "smoothing_strength": 0.18,
+  "spike_clamp": 180.0,
+  "baseline_counts_per_ref": 1600.0,
+  "measured_raw_bins": [0.96, 0.929, 0.8799, 0.8404, 0.84, 0.8694, 0.9198, 0.9818, 1.04, 1.0463, 0.997, 0.9304, 0.8704, 0.8479, 0.8704, 0.9163]
+}

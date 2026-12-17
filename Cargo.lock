@@ -2199,7 +2199,7 @@ dependencies = [
 
 [[package]]
 name = "miyacca-app"
-version = "1.0.0"
+version = "1.0.2"
 dependencies = [
  "eframe",
  "image",
@@ -2213,7 +2213,7 @@ dependencies = [
 
 [[package]]
 name = "miyacca-core"
-version = "1.0.0"
+version = "1.0.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -2221,7 +2221,7 @@ dependencies = [
 
 [[package]]
 name = "miyacca-platform"
-version = "1.0.0"
+version = "1.0.2"
 dependencies = [
  "miyacca-core",
  "serde_json",

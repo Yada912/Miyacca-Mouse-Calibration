@@ -7,8 +7,8 @@ pub mod rawaccel;
 pub mod theme;
 
 pub use calibrate::{
-    ArenaSize, CalibrationParams, CalibrationPath, CalibrationSession, CustomCalibrationPath,
-    TargetPoint, TrackingStepOutcome, COMPASS_ANGLES_DEG, COMPASS_LABELS,
+    ArenaSize, CalibrationParams, CalibrationPath, CalibrationPhase, CalibrationSession,
+    CustomCalibrationPath, TargetPoint, TrackingStepOutcome, COMPASS_ANGLES_DEG, COMPASS_LABELS,
 };
 pub use filter::{FractionalAccumulator, MotionProcessor, OneEuroFilter, SpikeClamp};
 pub use math::{CardinalMetrics, PolarGainCurve, Vec2, BINS};
@@ -74,12 +74,13 @@ mod tests {
         let params = CalibrationParams {
             path: CalibrationPath::OrbitalLoop,
             laps: 1,
-            min_duration_secs: 6.0,
+            countdown_secs: 0.0,
             curve_smooth_passes: 1,
             ..Default::default()
         };
         let mut session = CalibrationSession::new(params);
-        for _ in 0..220 {
+        session.start_with_countdown();
+        for _ in 0..360 {
             let t = session.current_target();
             let cursor = (t.pos.0 - t.vel.0 * 0.004, t.pos.1 - t.vel.1 * 0.018);
             session.step_tracking(
@@ -100,15 +101,130 @@ mod tests {
     }
 
     #[test]
-    fn false_positive_guard_pauses_when_mouse_is_stationary() {
+    fn calibration_starts_with_countdown_and_ignores_idle_during_countdown() {
         let params = CalibrationParams {
-            path: CalibrationPath::FullSuite,
+            path: CalibrationPath::OrbitalLoop,
+            countdown_secs: 3.0,
             idle_pause_secs: 1.0,
             ..Default::default()
         };
         let mut session = CalibrationSession::new(params);
+        session.start_with_countdown();
+        assert_eq!(session.phase, CalibrationPhase::Countdown);
+
+        // Even with 0 movement for 2.5s (< 3.0s countdown), it stays in Countdown cleanly.
+        for _ in 0..100 {
+            let out = session.step_tracking(0.025, Some((0.0, 0.0)), 0.0, 0.0);
+            assert_eq!(out, TrackingStepOutcome::Countdown);
+        }
+        assert_eq!(session.discarded_false_positives, 0);
+
+        // Finishing the final 0.55s transitions into Recording.
+        let mut switched = false;
+        for _ in 0..25 {
+            let out = session.step_tracking(0.025, Some((0.0, -0.64)), 2.0, 0.0);
+            if out == TrackingStepOutcome::Running {
+                switched = true;
+                break;
+            }
+        }
+        assert!(switched, "expected Countdown to transition to Recording");
+        assert_eq!(session.phase, CalibrationPhase::Recording);
+    }
+
+    #[test]
+    fn discrete_snap_waits_for_cursor_reach_and_dwell_before_advancing() {
+        let params = CalibrationParams {
+            path: CalibrationPath::PointToPointSnap,
+            laps: 1,
+            countdown_secs: 0.0,
+            dwell_confirm_secs: 0.12,
+            idle_pause_secs: 5.0,
+            ..Default::default()
+        };
+        let mut session = CalibrationSession::new(params);
+        session.start_with_countdown();
+
+        let first = session.current_target().pos;
+        // Move elsewhere without reaching `first` -> target must NOT jump!
+        for i in 0..80 {
+            let cx = 0.55 + (i % 2) as f32 * 0.005;
+            session.step_tracking(0.025, Some((cx, 0.55)), 2.0, 0.0);
+            assert_eq!(session.current_target().pos, first);
+        }
+
+        // Now move inside `first` and dwell > 0.12s -> advances to next snap target.
+        let mut advanced = false;
+        for _ in 0..15 {
+            session.step_tracking(0.025, Some(first), 1.5, 0.0);
+            if session.current_target().pos != first {
+                advanced = true;
+                break;
+            }
+        }
+        assert!(
+            advanced,
+            "target should advance once cursor reaches and dwells on it"
+        );
+    }
+
+    #[test]
+    fn continuous_rubber_band_waits_when_cursor_lags_far_behind() {
+        let params = CalibrationParams {
+            path: CalibrationPath::OrbitalLoop,
+            laps: 1,
+            countdown_secs: 0.0,
+            lock_radius_norm: 0.18,
+            outlier_reject_sigma: 4.5,
+            ..Default::default()
+        };
+        let mut session = CalibrationSession::new(params);
+        session.start_with_countdown();
+
+        let start_pos = session.current_target().pos;
+        // Cursor sits at origin far outside tether (distance 0.64 >> 0.18 * 1.45), nudging slightly
+        // so idle guard doesn't trip: target dot must pause and wait for cursor.
+        for i in 0..40 {
+            let jitter = (i % 2) as f32 * 0.004;
+            session.step_tracking(0.025, Some((jitter, jitter)), 0.8, 0.0);
+        }
+        assert!(session.waiting_for_cursor);
+        let after_wait = session.current_target().pos;
+        let moved =
+            ((after_wait.0 - start_pos.0).powi(2) + (after_wait.1 - start_pos.1).powi(2)).sqrt();
+        assert!(
+            moved < 1e-4,
+            "continuous dot should wait for cursor instead of moving away (moved {moved})"
+        );
+
+        // Catch up onto the dot: now it resumes smoothly.
+        for _ in 0..12 {
+            let cur = session.current_target().pos;
+            session.step_tracking(0.025, Some(cur), 2.0, 0.0);
+        }
+        assert!(!session.waiting_for_cursor);
+        let after_catchup = session.current_target().pos;
+        let resumed = ((after_catchup.0 - start_pos.0).powi(2)
+            + (after_catchup.1 - start_pos.1).powi(2))
+        .sqrt();
+        assert!(
+            resumed > 0.01,
+            "dot should resume moving once cursor catches up"
+        );
+    }
+
+    #[test]
+    fn false_positive_guard_pauses_when_mouse_is_stationary() {
+        let params = CalibrationParams {
+            path: CalibrationPath::FullSuite,
+            countdown_secs: 0.0,
+            idle_pause_secs: 1.0,
+            ..Default::default()
+        };
+        let mut session = CalibrationSession::new(params);
+        session.start_with_countdown();
         let mut paused = false;
-        for _ in 0..60 {
+        for _ in 0..80 {
             let outcome = session.step_tracking(0.025, Some((0.0, 0.0)), 0.0, 0.0);
             if outcome == TrackingStepOutcome::PausedFalsePositive {
                 paused = true;
@@ -118,6 +234,20 @@ mod tests {
         assert!(paused, "idle mouse must trigger false-positive auto-pause");
         assert!(session.false_positive_warning.is_some());
         assert!(session.discarded_false_positives > 0);
+    }
+
+    #[test]
+    fn app_config_default_starts_as_clean_slate() {
+        let cfg = AppConfig::default();
+        assert!(cfg.profiles.is_empty());
+        assert!(cfg.styles.is_empty());
+        assert!(cfg.custom_paths.is_empty());
+        assert!(cfg.app_rules.is_empty());
+        assert!(!cfg.enabled);
+        assert!(!cfg.style_enabled);
+        assert!(!cfg.any_compensation_active());
+        assert!(cfg.active_profile().is_none());
+        assert!(cfg.active_style().is_none());
     }
 
     #[test]
@@ -169,7 +299,7 @@ mod tests {
     }
 
     #[test]
-    fn bundled_theme_profile_and_style_presets_are_valid_json() {
+    fn bundled_theme_presets_are_valid_json() {
         let theme_jsons = [
             include_str!("../../../presets/themes/dark.json"),
             include_str!("../../../presets/themes/light.json"),
@@ -178,29 +308,6 @@ mod tests {
         for raw in theme_jsons {
             let parsed = UiThemePreset::from_json(raw).expect("theme preset must deserialize");
             assert!(!parsed.name.is_empty());
-        }
-
-        let profile_jsons = [
-            include_str!("../../../presets/profiles/normal_pad.json"),
-            include_str!("../../../presets/profiles/wood_grain.json"),
-            include_str!("../../../presets/profiles/rough_fabric.json"),
-        ];
-        for raw in profile_jsons {
-            let parsed = SurfaceProfile::from_json(raw).expect("profile preset must deserialize");
-            assert!(!parsed.id.is_empty());
-        }
-
-        let style_jsons = [
-            include_str!("../../../presets/styles/neutral.json"),
-            include_str!("../../../presets/styles/cad_precision.json"),
-            include_str!("../../../presets/styles/tremor_steady_hand.json"),
-            include_str!("../../../presets/styles/ergonomic_wrist_saver.json"),
-            include_str!("../../../presets/styles/fps_velocity_flow.json"),
-            include_str!("../../../presets/styles/illustration_ink.json"),
-        ];
-        for raw in style_jsons {
-            let parsed = MotionStyle::from_json(raw).expect("style preset must deserialize");
-            assert!(!parsed.id.is_empty());
         }
     }
 }

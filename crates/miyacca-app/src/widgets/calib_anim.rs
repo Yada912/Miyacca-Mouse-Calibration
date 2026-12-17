@@ -2,7 +2,8 @@ use crate::style::Palette;
 use eframe::egui::{
     self, Align2, CornerRadius, FontId, Pos2, Rect, Sense, Stroke, Vec2 as EguiVec2,
 };
-use miyacca_core::CalibrationSession;
+use miyacca_core::{CalibrationPhase, CalibrationSession};
+use std::f32::consts::{FRAC_PI_2, TAU};
 
 pub struct ArenaOutput {
     pub cursor_norm: Option<(f32, f32)>,
@@ -157,9 +158,10 @@ pub fn draw_follow_dot_arena(
     let target = session.current_target();
     let target_px = to_screen(target.pos);
     let lock_r_px = session.params.lock_radius_norm * (rect.width().min(rect.height()) * 0.48);
+    let is_countdown = session.phase == CalibrationPhase::Countdown;
     let ring_color = if !recording {
         pal.text_muted
-    } else if session.is_locked {
+    } else if is_countdown || session.is_locked {
         pal.accent_main
     } else {
         pal.accent_warn
@@ -175,6 +177,26 @@ pub fn draw_follow_dot_arena(
         lock_r_px * pulse,
         Stroke::new(1.6_f32, ring_color.gamma_multiply(0.75)),
     );
+
+    // Discrete dwell-confirm progress ring (fills cleanly around the target lock ring).
+    if target.is_snap_target && recording && !is_countdown && session.dwell_progress > 0.01 {
+        let arc_segs = ((session.dwell_progress * 36.0).ceil() as usize).clamp(2, 36);
+        let arc_pts: Vec<Pos2> = (0..=arc_segs)
+            .map(|i| {
+                let frac = (i as f32 / arc_segs as f32) * session.dwell_progress;
+                let a = -FRAC_PI_2 + frac * TAU;
+                Pos2::new(
+                    target_px.x + a.cos() * (lock_r_px + 3.0),
+                    target_px.y + a.sin() * (lock_r_px + 3.0),
+                )
+            })
+            .collect();
+        painter.add(egui::Shape::line(
+            arc_pts,
+            Stroke::new(3.0_f32, pal.accent_main),
+        ));
+    }
+
     if target.is_snap_target {
         let cr = 13.0_f32;
         painter.line_segment(
@@ -191,9 +213,29 @@ pub fn draw_follow_dot_arena(
             ],
             Stroke::new(1.4_f32, ring_color),
         );
+        if let Some((cur_wp, tot_wp)) = session.discrete_target_progress() {
+            painter.text(
+                Pos2::new(target_px.x, target_px.y + lock_r_px + 10.0),
+                Align2::CENTER_TOP,
+                format!("Target {cur_wp}/{tot_wp}"),
+                FontId::monospace(10.5),
+                pal.text_muted,
+            );
+        }
     }
+
     painter.circle_filled(target_px, 8.0_f32, ring_color);
     painter.circle_filled(target_px, 3.0_f32, pal.bg_primary);
+
+    if recording && !is_countdown && session.waiting_for_cursor {
+        painter.text(
+            Pos2::new(target_px.x, target_px.y - lock_r_px - 10.0),
+            Align2::CENTER_BOTTOM,
+            "Waiting — catch up to dot",
+            FontId::proportional(11.5),
+            pal.accent_warn,
+        );
+    }
 
     let pointer_pos = resp
         .hover_pos()
@@ -202,11 +244,13 @@ pub fn draw_follow_dot_arena(
     let mut cursor_norm = None;
     if let Some(p) = pointer_pos {
         if rect.contains(p) {
-            if recording {
-                painter.line_segment(
-                    [p, target_px],
-                    Stroke::new(1.1_f32, ring_color.gamma_multiply(0.65)),
-                );
+            if recording && !is_countdown {
+                let tether_color = if session.waiting_for_cursor {
+                    pal.accent_warn.gamma_multiply(0.85)
+                } else {
+                    ring_color.gamma_multiply(0.65)
+                };
+                painter.line_segment([p, target_px], Stroke::new(1.2_f32, tether_color));
             }
             painter.circle_stroke(p, 6.0_f32, Stroke::new(1.5_f32, pal.text_primary));
             painter.circle_filled(p, 2.0_f32, pal.text_primary);
@@ -216,6 +260,44 @@ pub fn draw_follow_dot_arena(
                 ((p.y - rect.center().y) / (rect.height() * 0.48)).clamp(-1.0, 1.0),
             ));
         }
+    }
+
+    // 3-2-1 Countdown overlay rendered cleanly over arena center.
+    if is_countdown {
+        let rem = session.countdown_remaining_secs.max(0.01);
+        let secs_digit = rem.ceil() as u32;
+        let frac = rem.fract();
+        let sweep = if frac < 1e-3 { 1.0 } else { frac };
+        let c = rect.center();
+        let badge_r = 38.0_f32;
+        painter.circle_filled(c, badge_r, pal.bg_primary.gamma_multiply(0.88));
+        painter.circle_stroke(c, badge_r, Stroke::new(1.2_f32, pal.border));
+
+        let segs = ((sweep * 40.0).ceil() as usize).clamp(2, 40);
+        let cd_pts: Vec<Pos2> = (0..=segs)
+            .map(|i| {
+                let a = -FRAC_PI_2 + (i as f32 / segs as f32) * sweep * TAU;
+                Pos2::new(c.x + a.cos() * badge_r, c.y + a.sin() * badge_r)
+            })
+            .collect();
+        painter.add(egui::Shape::line(
+            cd_pts,
+            Stroke::new(3.0_f32, pal.accent_main),
+        ));
+        painter.text(
+            c,
+            Align2::CENTER_CENTER,
+            format!("{secs_digit}"),
+            FontId::proportional(30.0),
+            pal.accent_main,
+        );
+        painter.text(
+            Pos2::new(c.x, c.y + badge_r + 14.0),
+            Align2::CENTER_TOP,
+            "Place cursor near the dot — starting soon",
+            FontId::proportional(12.5),
+            pal.text_primary,
+        );
     }
 
     ArenaOutput {

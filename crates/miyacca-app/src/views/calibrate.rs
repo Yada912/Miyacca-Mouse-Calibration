@@ -4,8 +4,8 @@ use crate::widgets::icons::{icon_pill_button, keycap_badge, IconKind, PillStyle}
 use crate::widgets::polar_diff::draw_polar_and_pad;
 use eframe::egui::{self, RichText};
 use miyacca_core::{
-    ArenaSize, CalibrationParams, CalibrationPath, CalibrationSession, CustomCalibrationPath,
-    DeviceKind, SurfaceProfile, UiThemePreset,
+    ArenaSize, CalibrationParams, CalibrationPath, CalibrationPhase, CalibrationSession,
+    CustomCalibrationPath, DeviceKind, SurfaceProfile, UiThemePreset,
 };
 
 pub struct CalibrateState {
@@ -25,15 +25,14 @@ pub struct CalibrateState {
 
 impl Default for CalibrateState {
     fn default() -> Self {
-        let mut params = CalibrationParams::default();
-        let draft_custom = CustomCalibrationPath::example_zigzag();
-        params.custom_path = Some(draft_custom.clone());
+        let params = CalibrationParams::default();
+        let draft_custom = CustomCalibrationPath::empty_draft();
         Self {
             session: CalibrationSession::new(params.clone()),
             params,
             recording: false,
             fullscreen_active: false,
-            profile_name: "Travel Surface".to_string(),
+            profile_name: "My Surface".to_string(),
             profile_desc: String::new(),
             device_kind: DeviceKind::StandardMouse,
             preview_profile: None,
@@ -49,7 +48,11 @@ impl CalibrateState {
     pub fn reset_session(&mut self) {
         self.recording = false;
         self.preview_profile = None;
-        self.params.custom_path = Some(self.draft_custom.clone());
+        self.params.custom_path = if self.draft_custom.waypoints.len() >= 2 {
+            Some(self.draft_custom.clone())
+        } else {
+            None
+        };
         self.session = CalibrationSession::new(self.params.clone());
     }
 
@@ -223,7 +226,7 @@ pub fn render_calibrate(
                             state.session.discarded_false_positives
                         ));
                         if ui.small_button("Dismiss & Resume").clicked() {
-                            state.session.clear_warning();
+                            state.session.start_with_countdown();
                             state.recording = true;
                         }
                     });
@@ -270,15 +273,31 @@ pub fn render_calibrate(
                 }
 
                 ui.add_space(5.0);
-                ui.add(
-                    egui::ProgressBar::new(state.session.time_progress()).text(format!(
-                        "Valid Time: {:.1}s / {:.0}s  |  {} samples (discarded {})",
+                let prog_txt = if state.session.phase == CalibrationPhase::Countdown {
+                    format!(
+                        "Starting in {}...  (Place cursor near the dot)",
+                        state.session.countdown_remaining_secs.ceil() as u32
+                    )
+                } else if let Some((cur_t, tot_t)) = state.session.discrete_target_progress() {
+                    format!(
+                        "Stage Progress: {:.0}%  |  Target {cur_t}/{tot_t} (Hold briefly to lock)",
+                        state.session.progress() * 100.0
+                    )
+                } else if state.session.waiting_for_cursor && state.recording {
+                    format!(
+                        "Stage Progress: {:.0}%  |  Waiting for cursor to catch up...",
+                        state.session.progress() * 100.0
+                    )
+                } else {
+                    format!(
+                        "Path Progress: {:.0}%  |  {:.1}s valid · {} samples (discarded {})",
+                        state.session.progress() * 100.0,
                         state.session.elapsed_valid_secs,
-                        state.params.min_duration_secs,
                         state.session.sample_count,
                         state.session.discarded_false_positives
-                    )),
-                );
+                    )
+                };
+                ui.add(egui::ProgressBar::new(state.session.progress()).text(prog_txt));
                 ui.add_space(3.0);
                 let lock_pct = state.session.lock_accuracy_pct();
                 ui.add(
@@ -310,11 +329,17 @@ pub fn render_calibrate(
                     )
                     .clicked()
                     {
-                        if !state.recording {
-                            state.session.clear_warning();
+                        if state.recording {
+                            state.session.pause();
+                            state.recording = false;
+                        } else {
+                            if state.session.is_complete() {
+                                state.reset_session();
+                            }
                             state.editing_custom_path = false;
+                            state.session.start_with_countdown();
+                            state.recording = true;
                         }
-                        state.recording = !state.recording;
                     }
                     if icon_pill_button(
                         ui,
@@ -358,12 +383,12 @@ pub fn render_calibrate(
                 ui.label(RichText::new("Calibration Pipeline").strong());
                 if ui
                     .add(
-                        egui::Slider::new(&mut state.params.min_duration_secs, 5.0..=60.0)
-                            .text("Duration (s)"),
+                        egui::Slider::new(&mut state.params.target_speed, 0.4..=1.8)
+                            .text("Base Pace"),
                     )
                     .changed()
                 {
-                    state.session.params.min_duration_secs = state.params.min_duration_secs;
+                    state.session.params.target_speed = state.params.target_speed;
                 }
                 if ui
                     .add(
@@ -375,24 +400,23 @@ pub fn render_calibrate(
                     state.session.params.target_lock_threshold_pct =
                         state.params.target_lock_threshold_pct;
                 }
-                if ui
-                    .add(
-                        egui::Slider::new(&mut state.params.target_speed, 0.4..=2.0)
-                            .text("Dot Speed"),
-                    )
-                    .changed()
-                {
-                    state.session.params.target_speed = state.params.target_speed;
-                }
 
-                ui.checkbox(&mut state.show_advanced, "False-Positive & Solver Settings");
+                ui.checkbox(&mut state.show_advanced, "Pacing, Guard & Solver Settings");
                 if state.show_advanced {
+                    ui.add(
+                        egui::Slider::new(&mut state.params.countdown_secs, 0.0..=5.0)
+                            .text("Countdown (s)"),
+                    );
+                    ui.add(
+                        egui::Slider::new(&mut state.params.dwell_confirm_secs, 0.06..=0.40)
+                            .text("Snap Dwell (s)"),
+                    );
                     ui.add(
                         egui::Slider::new(&mut state.params.lock_radius_norm, 0.08..=0.35)
                             .text("Lock Radius"),
                     );
                     ui.add(
-                        egui::Slider::new(&mut state.params.idle_pause_secs, 0.5..=4.0)
+                        egui::Slider::new(&mut state.params.idle_pause_secs, 1.0..=6.0)
                             .text("Idle Pause (s)"),
                     );
                     ui.add(
@@ -562,10 +586,16 @@ fn render_fullscreen_arena(
             )
             .clicked()
             {
-                if !state.recording {
-                    state.session.clear_warning();
+                if state.recording {
+                    state.session.pause();
+                    state.recording = false;
+                } else {
+                    if state.session.is_complete() {
+                        state.reset_session();
+                    }
+                    state.session.start_with_countdown();
+                    state.recording = true;
                 }
-                state.recording = !state.recording;
             }
 
             if icon_pill_button(
@@ -590,15 +620,22 @@ fn render_fullscreen_arena(
                     .color(pal.accent_main),
             );
 
+            let bar_lbl = if state.session.phase == CalibrationPhase::Countdown {
+                format!(
+                    "Starting in {}...",
+                    state.session.countdown_remaining_secs.ceil() as u32
+                )
+            } else {
+                format!(
+                    "{:.0}% | Lock {:.0}%",
+                    state.session.progress() * 100.0,
+                    state.session.lock_accuracy_pct()
+                )
+            };
             ui.add(
                 egui::ProgressBar::new(state.session.progress())
                     .desired_width(180.0)
-                    .text(format!(
-                        "{:.1}s/{:.0}s | Lock {:.0}%",
-                        state.session.elapsed_valid_secs,
-                        state.params.min_duration_secs,
-                        state.session.lock_accuracy_pct()
-                    )),
+                    .text(bar_lbl),
             );
 
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {

@@ -214,35 +214,27 @@ pub enum BackendPreference {
     ObserveOnly,
 }
 
-fn default_style_id() -> String {
-    "neutral".to_string()
-}
-
-fn default_styles() -> Vec<MotionStyle> {
-    MotionStyle::defaults()
-}
-
-fn default_custom_paths() -> Vec<CustomCalibrationPath> {
-    vec![CustomCalibrationPath::example_zigzag()]
-}
-
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AppConfig {
+    #[serde(default)]
     pub active_profile_id: String,
+    #[serde(default)]
     pub enabled: bool,
     #[serde(default)]
     pub style_enabled: bool,
-    #[serde(default = "default_style_id")]
+    #[serde(default)]
     pub active_style_id: String,
     pub backend_preference: BackendPreference,
     pub rawaccel_writer_path: Option<String>,
     pub selected_device_id: Option<String>,
     pub baseline_counts_per_ref: f64,
+    #[serde(default)]
     pub profiles: Vec<SurfaceProfile>,
-    #[serde(default = "default_styles")]
+    #[serde(default)]
     pub styles: Vec<MotionStyle>,
-    #[serde(default = "default_custom_paths")]
+    #[serde(default)]
     pub custom_paths: Vec<CustomCalibrationPath>,
+    #[serde(default)]
     pub app_rules: Vec<AppRule>,
     pub active_theme: UiThemePreset,
     pub anti_cheat_watchlist: Vec<String>,
@@ -251,30 +243,18 @@ pub struct AppConfig {
 impl Default for AppConfig {
     fn default() -> Self {
         Self {
-            active_profile_id: "normal-pad".to_string(),
-            enabled: true,
+            active_profile_id: String::new(),
+            enabled: false,
             style_enabled: false,
-            active_style_id: default_style_id(),
+            active_style_id: String::new(),
             backend_preference: BackendPreference::RawAccelPreferred,
             rawaccel_writer_path: None,
             selected_device_id: None,
             baseline_counts_per_ref: 1600.0,
-            profiles: vec![
-                SurfaceProfile::normal_baseline(),
-                SurfaceProfile::example_wood_grain(),
-                SurfaceProfile::example_rough_fabric(),
-            ],
-            styles: default_styles(),
-            custom_paths: default_custom_paths(),
-            app_rules: vec![AppRule {
-                id: "rule-cad-example".to_string(),
-                name: "CAD / Precision Example".to_string(),
-                process_name: "blender.exe".to_string(),
-                title_contains: None,
-                profile_id: "normal-pad".to_string(),
-                theme_preset_name: None,
-                enabled: false,
-            }],
+            profiles: Vec::new(),
+            styles: Vec::new(),
+            custom_paths: Vec::new(),
+            app_rules: Vec::new(),
             active_theme: UiThemePreset::dark(),
             anti_cheat_watchlist: default_anti_cheat_watchlist(),
         }
@@ -282,35 +262,39 @@ impl Default for AppConfig {
 }
 
 impl AppConfig {
-    pub fn active_profile(&self) -> &SurfaceProfile {
+    pub fn active_profile(&self) -> Option<&SurfaceProfile> {
         self.profiles
             .iter()
             .find(|p| p.id == self.active_profile_id)
             .or_else(|| self.profiles.first())
-            .expect("AppConfig always retains at least one profile")
     }
 
-    pub fn active_style(&self) -> &MotionStyle {
+    pub fn active_style(&self) -> Option<&MotionStyle> {
         self.styles
             .iter()
             .find(|s| s.id == self.active_style_id)
             .or_else(|| self.styles.first())
-            .expect("AppConfig always retains at least one style")
     }
 
     pub fn any_compensation_active(&self) -> bool {
-        self.enabled || (self.style_enabled && self.active_style().id != "neutral")
+        let surf_on = self.enabled && self.active_profile().is_some();
+        let style_on = self.style_enabled
+            && self
+                .active_style()
+                .map(|s| s.id != "neutral")
+                .unwrap_or(false);
+        surf_on || style_on
     }
 
     /// Composes active Surface Calibration (Layer 1) + active Motion Style (Layer 2).
     pub fn effective_profile(&self) -> SurfaceProfile {
         let surf = if self.enabled {
-            Some(self.active_profile())
+            self.active_profile()
         } else {
             None
         };
-        let style = if self.style_enabled && self.active_style().id != "neutral" {
-            Some(self.active_style())
+        let style = if self.style_enabled {
+            self.active_style().filter(|s| s.id != "neutral")
         } else {
             None
         };

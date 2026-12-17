@@ -19,6 +19,7 @@ pub enum IconKind {
     Reset,
     Check,
     Shield,
+    Info,
 }
 
 /// Paints an Apple-style minimalist vector icon (1.5pt rounded geometry).
@@ -256,6 +257,21 @@ pub fn paint_icon(painter: &Painter, center: Pos2, size: f32, kind: IconKind, co
                 Pos2::new(center.x - r * 0.8, center.y - r * 0.55),
             ];
             painter.add(egui::Shape::closed_line(pts, st));
+        }
+        IconKind::Info => {
+            painter.circle_stroke(center, r, st);
+            painter.circle_filled(
+                Pos2::new(center.x, center.y - r * 0.42),
+                (r * 0.16).max(1.2),
+                color,
+            );
+            painter.line_segment(
+                [
+                    Pos2::new(center.x, center.y - r * 0.1),
+                    Pos2::new(center.x, center.y + r * 0.52),
+                ],
+                st,
+            );
         }
     }
 }

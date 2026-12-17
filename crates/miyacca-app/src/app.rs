@@ -3,6 +3,7 @@ use crate::style::{
     apply_theme_to_ctx, discover_system_fonts, paint_background_image, root_frame, BgImageCache,
     FontManager, Palette,
 };
+use crate::views::about::render_about;
 use crate::views::calibrate::{finalize_named, render_calibrate, CalibrateAction, CalibrateState};
 use crate::views::dashboard::{render_dashboard, DashboardAction, DashboardContext};
 use crate::views::profiles::{render_profiles, ProfilesAction, ProfilesSubTab, ProfilesViewState};
@@ -30,6 +31,7 @@ enum Tab {
     Calibrate,
     ProfilesAndStyles,
     AppStyling,
+    About,
 }
 
 struct TrayHandles {
@@ -75,7 +77,7 @@ pub struct MiyaccaApp {
 
 impl MiyaccaApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
-        let mut config = load_config();
+        let config = load_config();
         if let Some(cp) = config.custom_paths.first().cloned() {
             let _ = &cp;
         }
@@ -114,10 +116,7 @@ impl MiyaccaApp {
         if let Some(cp) = config.custom_paths.first().cloned() {
             cal_state.draft_custom = cp.clone();
             cal_state.params.custom_path = Some(cp);
-            cal_state.session.params = cal_state.params.clone();
-        }
-        if config.profiles.is_empty() {
-            config.profiles = AppConfig::default().profiles;
+            cal_state.session = miyacca_core::CalibrationSession::new(cal_state.params.clone());
         }
 
         Self {
@@ -240,13 +239,15 @@ impl MiyaccaApp {
         if space {
             if self.cal_state.session.is_complete() {
                 self.cal_state.reset_session();
+                self.cal_state.session.start_with_countdown();
                 self.cal_state.recording = true;
+            } else if self.cal_state.recording {
+                self.cal_state.session.pause();
+                self.cal_state.recording = false;
             } else {
-                if !self.cal_state.recording {
-                    self.cal_state.session.clear_warning();
-                    self.cal_state.editing_custom_path = false;
-                }
-                self.cal_state.recording = !self.cal_state.recording;
+                self.cal_state.editing_custom_path = false;
+                self.cal_state.session.start_with_countdown();
+                self.cal_state.recording = true;
             }
         }
         if r_key {
@@ -436,7 +437,7 @@ impl eframe::App for MiyaccaApp {
                 self.frame_raw_dx,
                 self.frame_raw_dy,
             ) {
-                TrackingStepOutcome::Running => {}
+                TrackingStepOutcome::Countdown | TrackingStepOutcome::Running => {}
                 TrackingStepOutcome::PausedFalsePositive => {
                     self.cal_state.recording = false;
                 }
@@ -493,6 +494,40 @@ impl eframe::App for MiyaccaApp {
             );
         }
 
+        if !want_fullscreen {
+            egui::TopBottomPanel::bottom("miyacca_footer")
+                .frame(
+                    egui::Frame::new()
+                        .fill(pal.bg_panel)
+                        .stroke(egui::Stroke::new(0.8_f32, pal.border))
+                        .inner_margin(egui::Margin::symmetric(12, 5)),
+                )
+                .show(ctx, |ui| {
+                    ui.horizontal(|ui| {
+                        let app_txt = if self.active_app_label.is_empty() {
+                            "App: —".to_string()
+                        } else {
+                            format!("App: {}", self.active_app_label)
+                        };
+                        ui.small(RichText::new(app_txt).color(pal.accent_main));
+                        ui.small(
+                            RichText::new(format!("·  Raw: {:.0} cps", self.raw_speed_cps))
+                                .color(pal.text_muted),
+                        );
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            ui.small(RichText::new("v1.0.1").color(pal.text_muted));
+                            ui.small(RichText::new("·").color(pal.text_muted));
+                            ui.small(
+                                RichText::new("Kill-Switch: Ctrl+Alt+Esc").color(pal.text_primary),
+                            )
+                            .on_hover_text(
+                                "Press Ctrl+Alt+Esc globally at any moment to disable all mouse adjustments immediately.",
+                            );
+                        });
+                    });
+                });
+        }
+
         egui::CentralPanel::default()
             .frame(root_frame(&self.config.active_theme, &pal, has_bg_img))
             .show(ctx, |ui| {
@@ -519,6 +554,7 @@ impl eframe::App for MiyaccaApp {
                                 "Profiles & Styles",
                             ),
                             (Tab::AppStyling, IconKind::Sliders, "App Styling"),
+                            (Tab::About, IconKind::Info, "About"),
                         ] {
                             let is_sel = self.active_tab == tab;
                             let fg = if is_sel {
@@ -575,9 +611,11 @@ impl eframe::App for MiyaccaApp {
                             {
                                 if any_on {
                                     self.deactivate_all();
-                                } else {
+                                } else if self.config.active_profile().is_some() {
                                     self.config.enabled = true;
                                     self.apply_active_profile();
+                                } else {
+                                    self.active_tab = Tab::Calibrate;
                                 }
                             }
                         });
@@ -605,7 +643,6 @@ impl eframe::App for MiyaccaApp {
                             config: &self.config,
                             backend_status: &status,
                             devices: &self.devices,
-                            active_app: &self.active_app_label,
                             raw_speed_cps: self.raw_speed_cps,
                             raw_trail: &self.raw_trail,
                             cal_trail: &self.cal_trail,
@@ -660,11 +697,18 @@ impl eframe::App for MiyaccaApp {
                     }
                     Tab::Calibrate => {
                         let surf_name = if self.config.enabled {
-                            self.config.active_profile().name.clone()
+                            self.config
+                                .active_profile()
+                                .map(|p| p.name.clone())
+                                .unwrap_or_else(|| "Calibration OFF".to_string())
                         } else {
                             "Calibration OFF".to_string()
                         };
-                        let style_name = self.config.active_style().name.clone();
+                        let style_name = self
+                            .config
+                            .active_style()
+                            .map(|s| s.name.clone())
+                            .unwrap_or_else(|| "None".to_string());
                         match render_calibrate(
                             ui,
                             &mut self.cal_state,
@@ -726,6 +770,9 @@ impl eframe::App for MiyaccaApp {
                             save_config(&self.config);
                         }
                     }
+                    Tab::About => {
+                        render_about(ui, &self.logo_tex, &self.config.active_theme, &pal);
+                    }
                 };
 
                 if want_fullscreen {
@@ -760,15 +807,6 @@ fn load_config() -> AppConfig {
         .and_then(|s| serde_json::from_str::<AppConfig>(&s).ok())
         .map(|mut cfg| {
             cfg.active_theme = cfg.active_theme.sanitized();
-            if cfg.profiles.is_empty() {
-                cfg.profiles = AppConfig::default().profiles;
-            }
-            if cfg.styles.is_empty() {
-                cfg.styles = AppConfig::default().styles;
-            }
-            if cfg.custom_paths.is_empty() {
-                cfg.custom_paths = AppConfig::default().custom_paths;
-            }
             cfg
         })
         .unwrap_or_default()

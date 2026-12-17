@@ -30,10 +30,10 @@ impl Default for ProfilesViewState {
     fn default() -> Self {
         Self {
             sub_tab: ProfilesSubTab::SurfaceProfiles,
-            new_rule_name: "My App Rule".to_string(),
-            new_rule_process: "blender.exe".to_string(),
+            new_rule_name: String::new(),
+            new_rule_process: String::new(),
             new_rule_title: String::new(),
-            new_rule_profile_id: "normal-pad".to_string(),
+            new_rule_profile_id: String::new(),
             new_rule_theme: String::new(),
             status_msg: String::new(),
             yx_trim: 1.0,
@@ -138,15 +138,17 @@ fn render_surface_and_rules(
                         }
                     }
                 }
-                if ui.button("Export Profile JSON").clicked() {
+                if config.active_profile().is_some() && ui.button("Export Profile JSON").clicked() {
                     if let Some(path) = rfd::FileDialog::new()
                         .set_file_name("surface_profile.json")
                         .add_filter("JSON", &["json"])
                         .save_file()
                     {
-                        if let Ok(json) = config.active_profile().to_pretty_json() {
-                            let _ = std::fs::write(path, json);
-                            state.status_msg = "Exported profile JSON.".to_string();
+                        if let Some(prof) = config.active_profile() {
+                            if let Ok(json) = prof.to_pretty_json() {
+                                let _ = std::fs::write(path, json);
+                                state.status_msg = "Exported profile JSON.".to_string();
+                            }
                         }
                     }
                 }
@@ -178,23 +180,30 @@ fn render_surface_and_rules(
                 .position(|p| p.id == config.active_profile_id)
                 .unwrap_or(0);
 
-            for (i, prof) in config.profiles.iter().enumerate() {
-                if draw_preset_card(
-                    ui,
-                    prof,
-                    config.enabled && i == active_idx,
-                    theme,
-                    pal,
-                    card_w,
-                )
-                .clicked()
-                {
-                    config.active_profile_id = prof.id.clone();
-                    config.enabled = true;
-                    active_idx = i;
-                    *action = ProfilesAction::ProfilesChanged;
+            if config.profiles.is_empty() {
+                ui.small(
+                    RichText::new("No surface profiles saved yet. Run a calibration or import a JSON profile.")
+                        .color(pal.text_muted),
+                );
+            } else {
+                for (i, prof) in config.profiles.iter().enumerate() {
+                    if draw_preset_card(
+                        ui,
+                        prof,
+                        config.enabled && i == active_idx,
+                        theme,
+                        pal,
+                        card_w,
+                    )
+                    .clicked()
+                    {
+                        config.active_profile_id = prof.id.clone();
+                        config.enabled = true;
+                        active_idx = i;
+                        *action = ProfilesAction::ProfilesChanged;
+                    }
+                    ui.add_space(4.0);
                 }
-                ui.add_space(4.0);
             }
 
             ui.separator();
@@ -296,9 +305,14 @@ fn render_surface_and_rules(
                 });
             }
 
-            if config.profiles.len() > 1 && ui.button("Delete Active Profile").clicked() {
+            if !config.profiles.is_empty() && ui.button("Delete Active Profile").clicked() {
                 config.profiles.remove(active_idx);
-                config.active_profile_id = config.profiles[0].id.clone();
+                if let Some(first) = config.profiles.first() {
+                    config.active_profile_id = first.id.clone();
+                } else {
+                    config.active_profile_id.clear();
+                    config.enabled = false;
+                }
                 *action = ProfilesAction::ProfilesChanged;
             }
 
@@ -489,15 +503,17 @@ fn render_style_pipeline(
                         }
                     }
                 }
-                if ui.button("Export Style JSON").clicked() {
+                if config.active_style().is_some() && ui.button("Export Style JSON").clicked() {
                     if let Some(path) = rfd::FileDialog::new()
                         .set_file_name("motion_style.json")
                         .add_filter("JSON", &["json"])
                         .save_file()
                     {
-                        if let Ok(json) = config.active_style().to_pretty_json() {
-                            let _ = std::fs::write(path, json);
-                            state.status_msg = "Exported Motion Style JSON.".to_string();
+                        if let Some(st) = config.active_style() {
+                            if let Ok(json) = st.to_pretty_json() {
+                                let _ = std::fs::write(path, json);
+                                state.status_msg = "Exported Motion Style JSON.".to_string();
+                            }
                         }
                     }
                 }
@@ -511,15 +527,22 @@ fn render_style_pipeline(
                 .position(|s| s.id == config.active_style_id)
                 .unwrap_or(0);
 
-            for (i, st) in config.styles.iter().enumerate() {
-                if draw_style_card(ui, st, config.style_enabled && i == active_idx, theme, pal, card_w)
-                    .clicked()
-                {
-                    config.active_style_id = st.id.clone();
-                    config.style_enabled = true;
-                    *action = ProfilesAction::ProfilesChanged;
+            if config.styles.is_empty() {
+                ui.small(
+                    RichText::new("No motion styles created yet. Click '+ New Custom Style' or import a JSON style.")
+                        .color(pal.text_muted),
+                );
+            } else {
+                for (i, st) in config.styles.iter().enumerate() {
+                    if draw_style_card(ui, st, config.style_enabled && i == active_idx, theme, pal, card_w)
+                        .clicked()
+                    {
+                        config.active_style_id = st.id.clone();
+                        config.style_enabled = true;
+                        *action = ProfilesAction::ProfilesChanged;
+                    }
+                    ui.add_space(4.0);
                 }
-                ui.add_space(4.0);
             }
         });
 
@@ -642,9 +665,14 @@ fn render_style_pipeline(
                 }
             }
 
-            if config.styles.len() > 1 && config.styles[active_idx].id != "neutral" && ui.button("Delete Active Style").clicked() {
+            if !config.styles.is_empty() && ui.button("Delete Active Style").clicked() {
                 config.styles.remove(active_idx);
-                config.active_style_id = config.styles[0].id.clone();
+                if let Some(first) = config.styles.first() {
+                    config.active_style_id = first.id.clone();
+                } else {
+                    config.active_style_id.clear();
+                    config.style_enabled = false;
+                }
                 *action = ProfilesAction::ProfilesChanged;
             }
         });

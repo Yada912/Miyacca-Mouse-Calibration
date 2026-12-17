@@ -22,14 +22,17 @@ Miyacca Mouse Calibration separates **Layer 1 (Surface Compensation)** from **La
 
 ---
 
-## 3. Fitts's Law & Reciprocal Target Evaluation
+## 3. Fitts's Law, Steering Law & User-Paced Calibration
 
+> **Accot, J., & Zhai, S. (1997).** *Beyond Fitts' Law: Models for Trajectory-Based HCI Tasks.* Proceedings of the SIGCHI Conference on Human Factors in Computing Systems (CHI '97), pp. 295–302. ACM.  
+> DOI: [10.1145/258549.258760](https://doi.org/10.1145/258549.258760)
+>
 > **MacKenzie, I. S. (1992).** *Fitts' law as a research and design tool in human-computer interaction.* Human–Computer Interaction, 7(1), 91–139.  
 > DOI: [10.1207/s15327051hci0701_3](https://doi.org/10.1207/s15327051hci0701_3)
 >
 > **ISO 9241-411:2012** (superseding ISO 9241-9): *Ergonomics of human-system interaction — Part 411: Evaluation methods for the assessment of physical characteristics of stationary pointing devices.*
 
-- **How Miyacca uses it:** Drives the **Point-to-Point Snap** and **Full Suite** multi-directional calibration stages in [`crates/miyacca-core/src/calibrate.rs`](../crates/miyacca-core/src/calibrate.rs) (testing ballistic flicks and corrective submovements across reciprocal cardinal/corner targets) and guides the **FPS Velocity Flow** style.
+- **How Miyacca uses it:** Open-loop timer-driven dots fail Steering Law constraints because human path speed varies by tunnel width, curvature, and surface friction. Miyacca pairs **Reach-to-Advance with Dwell Lock** (discrete Point Snap and 8-Way Star targets wait until reached and held) with **User-Paced Rubber-Band Steering** on continuous paths (slowing/pausing when outside tether radius), preceded by a **3-2-1 countdown**.
 
 ---
 

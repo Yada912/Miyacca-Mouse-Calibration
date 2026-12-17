@@ -29,7 +29,6 @@ pub struct DashboardContext<'a> {
     pub config: &'a AppConfig,
     pub backend_status: &'a BackendStatus,
     pub devices: &'a [MouseDeviceSpec],
-    pub active_app: &'a str,
     pub raw_speed_cps: f64,
     pub raw_trail: &'a [(f32, f32)],
     pub cal_trail: &'a [(f32, f32)],
@@ -150,14 +149,15 @@ fn render_panel(
                         {
                             action = DashboardAction::DeactivateAll;
                         }
-                    } else if icon_pill_button(
-                        ui,
-                        IconKind::Power,
-                        "Activate Calibration",
-                        PillStyle::tinted(true, pal.accent_main, theme.geometry.corner_radius),
-                    )
-                    .on_hover_text("Re-enables the selected Surface Calibration.")
-                    .clicked()
+                    } else if ctx.config.active_profile().is_some()
+                        && icon_pill_button(
+                            ui,
+                            IconKind::Power,
+                            "Activate Calibration",
+                            PillStyle::tinted(true, pal.accent_main, theme.geometry.corner_radius),
+                        )
+                        .on_hover_text("Re-enables the selected Surface Calibration.")
+                        .clicked()
                     {
                         action = DashboardAction::ToggleCalibration;
                     }
@@ -189,16 +189,6 @@ fn render_panel(
                         status_color,
                     );
                     ui.label(RichText::new(ctx.backend_status.summary()).color(status_color));
-
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.small(RichText::new("Kill-Switch: Ctrl+Alt+Esc").color(pal.text_muted));
-                        if !ctx.active_app.is_empty() {
-                            ui.label(
-                                RichText::new(format!("App: {}", ctx.active_app))
-                                    .color(pal.accent_main),
-                            );
-                        }
-                    });
                 });
 
                 ui.add_space(5.0);
@@ -366,6 +356,23 @@ fn render_panel(
                     .position(|s| s.id == ctx.config.active_style_id)
                     .unwrap_or(0);
 
+                let active_prof_name = ctx
+                    .config
+                    .active_profile()
+                    .map(|p| p.name.as_str())
+                    .unwrap_or("None");
+                let active_style_name = ctx
+                    .config
+                    .active_style()
+                    .map(|s| s.name.as_str())
+                    .unwrap_or("None");
+                let style_active_non_neutral = ctx.config.style_enabled
+                    && ctx
+                        .config
+                        .active_style()
+                        .map(|s| s.id != "neutral")
+                        .unwrap_or(false);
+
                 ui.horizontal_top(|ui| {
                     // Left: Surface Calibrations.
                     ui.vertical(|ui| {
@@ -373,14 +380,16 @@ fn render_panel(
                         ui.horizontal_wrapped(|ui| {
                             ui.label(RichText::new("Surface Calibrations").strong());
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                let lbl = if ctx.config.enabled { "Disable" } else { "Enable" };
-                                let fg = if ctx.config.enabled { pal.accent_warn } else { pal.accent_main };
-                                if ui.small_button(RichText::new(lbl).color(fg)).on_hover_text("Turn off Surface Calibration and revert surface tracking to 1.0x default.").clicked() {
-                                    action = if ctx.config.enabled {
-                                        DashboardAction::DeactivateCalibration
-                                    } else {
-                                        DashboardAction::ToggleCalibration
-                                    };
+                                if !ctx.config.profiles.is_empty() {
+                                    let lbl = if ctx.config.enabled { "Disable" } else { "Enable" };
+                                    let fg = if ctx.config.enabled { pal.accent_warn } else { pal.accent_main };
+                                    if ui.small_button(RichText::new(lbl).color(fg)).on_hover_text("Turn off Surface Calibration and revert surface tracking to 1.0x default.").clicked() {
+                                        action = if ctx.config.enabled {
+                                            DashboardAction::DeactivateCalibration
+                                        } else {
+                                            DashboardAction::ToggleCalibration
+                                        };
+                                    }
                                 }
                                 if ui.small_button(RichText::new("+ Calibrate").color(pal.accent_main)).clicked() {
                                     action = DashboardAction::OpenCalibrate;
@@ -388,12 +397,23 @@ fn render_panel(
                             });
                         });
                         ui.add_space(4.0);
-                        for (i, prof) in ctx.config.profiles.iter().enumerate() {
-                            let is_sel = ctx.config.enabled && i == active_prof_idx;
-                            if draw_preset_card(ui, prof, is_sel, theme, pal, side_w).clicked() {
-                                action = DashboardAction::SelectProfile(prof.id.clone());
+                        if ctx.config.profiles.is_empty() {
+                            panel_frame(theme, pal).show(ui, |ui| {
+                                ui.set_width(side_w - 16.0);
+                                ui.small(RichText::new("Clean slate: no calibrated surfaces saved yet.").color(pal.text_muted));
+                                ui.add_space(4.0);
+                                if ui.small_button(RichText::new("Start First Calibration").color(pal.accent_main)).clicked() {
+                                    action = DashboardAction::OpenCalibrate;
+                                }
+                            });
+                        } else {
+                            for (i, prof) in ctx.config.profiles.iter().enumerate() {
+                                let is_sel = ctx.config.enabled && i == active_prof_idx;
+                                if draw_preset_card(ui, prof, is_sel, theme, pal, side_w).clicked() {
+                                    action = DashboardAction::SelectProfile(prof.id.clone());
+                                }
+                                ui.add_space(4.0);
                             }
-                            ui.add_space(4.0);
                         }
                     });
 
@@ -401,10 +421,10 @@ fn render_panel(
                     draw_calibration_style_link(
                         ui,
                         link_w,
-                        ctx.config.enabled,
-                        ctx.config.style_enabled && ctx.config.active_style().id != "neutral",
-                        ctx.config.active_profile().name.as_str(),
-                        ctx.config.active_style().name.as_str(),
+                        ctx.config.enabled && !ctx.config.profiles.is_empty(),
+                        style_active_non_neutral,
+                        active_prof_name,
+                        active_style_name,
                         active_prof_idx,
                         ctx.config.profiles.len(),
                         active_style_idx,
@@ -418,15 +438,17 @@ fn render_panel(
                         ui.horizontal_wrapped(|ui| {
                             ui.label(RichText::new("Motion Styles").strong());
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                let style_on = ctx.config.style_enabled;
-                                let lbl = if style_on { "Disable" } else { "Enable" };
-                                let fg = if style_on { pal.accent_warn } else { pal.accent_main };
-                                if ui.small_button(RichText::new(lbl).color(fg)).on_hover_text("Turn off Motion Style modifiers and use pure surface calibration only.").clicked() {
-                                    action = if style_on {
-                                        DashboardAction::DeactivateStyle
-                                    } else {
-                                        DashboardAction::ToggleStyle
-                                    };
+                                if !ctx.config.styles.is_empty() {
+                                    let style_on = ctx.config.style_enabled;
+                                    let lbl = if style_on { "Disable" } else { "Enable" };
+                                    let fg = if style_on { pal.accent_warn } else { pal.accent_main };
+                                    if ui.small_button(RichText::new(lbl).color(fg)).on_hover_text("Turn off Motion Style modifiers and use pure surface calibration only.").clicked() {
+                                        action = if style_on {
+                                            DashboardAction::DeactivateStyle
+                                        } else {
+                                            DashboardAction::ToggleStyle
+                                        };
+                                    }
                                 }
                                 if ui.small_button(RichText::new("+ Build Style").color(pal.accent_main)).clicked() {
                                     action = DashboardAction::OpenStyles;
@@ -434,12 +456,23 @@ fn render_panel(
                             });
                         });
                         ui.add_space(4.0);
-                        for (i, st) in ctx.config.styles.iter().enumerate() {
-                            let is_sel = ctx.config.style_enabled && i == active_style_idx;
-                            if draw_style_card(ui, st, is_sel, theme, pal, side_w).clicked() {
-                                action = DashboardAction::SelectStyle(st.id.clone());
+                        if ctx.config.styles.is_empty() {
+                            panel_frame(theme, pal).show(ui, |ui| {
+                                ui.set_width(side_w - 16.0);
+                                ui.small(RichText::new("Clean slate: no motion styles created yet.").color(pal.text_muted));
+                                ui.add_space(4.0);
+                                if ui.small_button(RichText::new("Create Custom Style").color(pal.accent_main)).clicked() {
+                                    action = DashboardAction::OpenStyles;
+                                }
+                            });
+                        } else {
+                            for (i, st) in ctx.config.styles.iter().enumerate() {
+                                let is_sel = ctx.config.style_enabled && i == active_style_idx;
+                                if draw_style_card(ui, st, is_sel, theme, pal, side_w).clicked() {
+                                    action = DashboardAction::SelectStyle(st.id.clone());
+                                }
+                                ui.add_space(4.0);
                             }
-                            ui.add_space(4.0);
                         }
                     });
                 });

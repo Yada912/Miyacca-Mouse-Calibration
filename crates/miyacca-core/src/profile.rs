@@ -1,4 +1,6 @@
+use crate::calibrate::CustomCalibrationPath;
 use crate::math::{PolarGainCurve, BINS};
+use crate::motion_style::{compose_effective_profile, MotionStyle};
 use crate::theme::UiThemePreset;
 use serde::{Deserialize, Serialize};
 
@@ -212,15 +214,35 @@ pub enum BackendPreference {
     ObserveOnly,
 }
 
+fn default_style_id() -> String {
+    "neutral".to_string()
+}
+
+fn default_styles() -> Vec<MotionStyle> {
+    MotionStyle::defaults()
+}
+
+fn default_custom_paths() -> Vec<CustomCalibrationPath> {
+    vec![CustomCalibrationPath::example_zigzag()]
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AppConfig {
     pub active_profile_id: String,
     pub enabled: bool,
+    #[serde(default)]
+    pub style_enabled: bool,
+    #[serde(default = "default_style_id")]
+    pub active_style_id: String,
     pub backend_preference: BackendPreference,
     pub rawaccel_writer_path: Option<String>,
     pub selected_device_id: Option<String>,
     pub baseline_counts_per_ref: f64,
     pub profiles: Vec<SurfaceProfile>,
+    #[serde(default = "default_styles")]
+    pub styles: Vec<MotionStyle>,
+    #[serde(default = "default_custom_paths")]
+    pub custom_paths: Vec<CustomCalibrationPath>,
     pub app_rules: Vec<AppRule>,
     pub active_theme: UiThemePreset,
     pub anti_cheat_watchlist: Vec<String>,
@@ -231,6 +253,8 @@ impl Default for AppConfig {
         Self {
             active_profile_id: "normal-pad".to_string(),
             enabled: true,
+            style_enabled: false,
+            active_style_id: default_style_id(),
             backend_preference: BackendPreference::RawAccelPreferred,
             rawaccel_writer_path: None,
             selected_device_id: None,
@@ -240,6 +264,8 @@ impl Default for AppConfig {
                 SurfaceProfile::example_wood_grain(),
                 SurfaceProfile::example_rough_fabric(),
             ],
+            styles: default_styles(),
+            custom_paths: default_custom_paths(),
             app_rules: vec![AppRule {
                 id: "rule-cad-example".to_string(),
                 name: "CAD / Precision Example".to_string(),
@@ -262,6 +288,33 @@ impl AppConfig {
             .find(|p| p.id == self.active_profile_id)
             .or_else(|| self.profiles.first())
             .expect("AppConfig always retains at least one profile")
+    }
+
+    pub fn active_style(&self) -> &MotionStyle {
+        self.styles
+            .iter()
+            .find(|s| s.id == self.active_style_id)
+            .or_else(|| self.styles.first())
+            .expect("AppConfig always retains at least one style")
+    }
+
+    pub fn any_compensation_active(&self) -> bool {
+        self.enabled || (self.style_enabled && self.active_style().id != "neutral")
+    }
+
+    /// Composes active Surface Calibration (Layer 1) + active Motion Style (Layer 2).
+    pub fn effective_profile(&self) -> SurfaceProfile {
+        let surf = if self.enabled {
+            Some(self.active_profile())
+        } else {
+            None
+        };
+        let style = if self.style_enabled && self.active_style().id != "neutral" {
+            Some(self.active_style())
+        } else {
+            None
+        };
+        compose_effective_profile(surf, style)
     }
 
     pub fn match_app_rule(&self, process_name: &str, window_title: &str) -> Option<&AppRule> {

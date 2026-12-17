@@ -1,17 +1,29 @@
 use crate::style::Palette;
-use eframe::egui::{self, CornerRadius, Pos2, Rect, Sense, Stroke, Vec2 as EguiVec2};
+use eframe::egui::{
+    self, Align2, CornerRadius, FontId, Pos2, Rect, Sense, Stroke, Vec2 as EguiVec2,
+};
 use miyacca_core::CalibrationSession;
 
-/// Renders the interactive Follow-the-Dot calibration arena (partial or full-screen).
-/// Returns normalized pointer coordinates `[-1.0, 1.0]^2` when pointer is inside the arena.
+pub struct ArenaOutput {
+    pub cursor_norm: Option<(f32, f32)>,
+    pub clicked_waypoint: Option<[f32; 2]>,
+}
+
+/// Renders the interactive Follow-the-Dot calibration arena (partial, full-screen, or custom-path edit).
 pub fn draw_follow_dot_arena(
     ui: &mut egui::Ui,
     session: &CalibrationSession,
     recording: bool,
+    edit_waypoints: Option<&[[f32; 2]]>,
     pal: &Palette,
     size: EguiVec2,
-) -> Option<(f32, f32)> {
-    let (rect, resp) = ui.allocate_exact_size(size, Sense::hover());
+) -> ArenaOutput {
+    let sense = if edit_waypoints.is_some() {
+        Sense::click()
+    } else {
+        Sense::hover()
+    };
+    let (rect, resp) = ui.allocate_exact_size(size, sense);
     let painter = ui.painter_at(rect);
     let time = ui.input(|i| i.time) as f32;
     if recording {
@@ -24,7 +36,7 @@ pub fn draw_follow_dot_arena(
         pal.bg_panel,
         Stroke::new(
             1.2_f32,
-            if recording {
+            if edit_waypoints.is_some() || recording {
                 pal.accent_main
             } else {
                 pal.border
@@ -71,7 +83,42 @@ pub fn draw_follow_dot_arena(
         )
     };
 
-    // Full preview ghost path so user sees the entire trajectory upfront.
+    if let Some(wps) = edit_waypoints {
+        if wps.len() >= 2 {
+            let pts: Vec<Pos2> = wps.iter().map(|p| to_screen((p[0], p[1]))).collect();
+            painter.add(egui::Shape::line(
+                pts,
+                Stroke::new(1.8_f32, pal.accent_main),
+            ));
+        }
+        for (idx, p) in wps.iter().enumerate() {
+            let sp = to_screen((p[0], p[1]));
+            painter.circle_filled(sp, 7.0_f32, pal.accent_main);
+            painter.text(
+                sp + EguiVec2::new(0.0, -10.0),
+                Align2::CENTER_BOTTOM,
+                format!("{}", idx + 1),
+                FontId::monospace(10.0),
+                pal.text_primary,
+            );
+        }
+        let clicked_waypoint = if resp.clicked() {
+            resp.interact_pointer_pos().map(|p| {
+                [
+                    ((p.x - rect.center().x) / (rect.width() * 0.48)).clamp(-0.85, 0.85),
+                    ((p.y - rect.center().y) / (rect.height() * 0.48)).clamp(-0.85, 0.85),
+                ]
+            })
+        } else {
+            None
+        };
+        return ArenaOutput {
+            cursor_norm: None,
+            clicked_waypoint,
+        };
+    }
+
+    // Preview ghost path for active stage.
     let guide_pts: Vec<Pos2> = session
         .sample_preview_path(96)
         .into_iter()
@@ -82,7 +129,6 @@ pub fn draw_follow_dot_arena(
         Stroke::new(1.5_f32, pal.border),
     ));
 
-    // User tracking trail & target trail.
     if session.target_trail.len() >= 2 {
         let t_pts: Vec<Pos2> = session
             .target_trail
@@ -108,7 +154,6 @@ pub fn draw_follow_dot_arena(
         ));
     }
 
-    // Active Target Dot + Lock Ring.
     let target = session.current_target();
     let target_px = to_screen(target.pos);
     let lock_r_px = session.params.lock_radius_norm * (rect.width().min(rect.height()) * 0.48);
@@ -130,14 +175,31 @@ pub fn draw_follow_dot_arena(
         lock_r_px * pulse,
         Stroke::new(1.6_f32, ring_color.gamma_multiply(0.75)),
     );
+    if target.is_snap_target {
+        let cr = 13.0_f32;
+        painter.line_segment(
+            [
+                Pos2::new(target_px.x - cr, target_px.y),
+                Pos2::new(target_px.x + cr, target_px.y),
+            ],
+            Stroke::new(1.4_f32, ring_color),
+        );
+        painter.line_segment(
+            [
+                Pos2::new(target_px.x, target_px.y - cr),
+                Pos2::new(target_px.x, target_px.y + cr),
+            ],
+            Stroke::new(1.4_f32, ring_color),
+        );
+    }
     painter.circle_filled(target_px, 8.0_f32, ring_color);
     painter.circle_filled(target_px, 3.0_f32, pal.bg_primary);
 
-    // Live pointer cursor reticle & error tether.
     let pointer_pos = resp
         .hover_pos()
         .or_else(|| ui.input(|i| i.pointer.latest_pos()));
 
+    let mut cursor_norm = None;
     if let Some(p) = pointer_pos {
         if rect.contains(p) {
             if recording {
@@ -149,11 +211,15 @@ pub fn draw_follow_dot_arena(
             painter.circle_stroke(p, 6.0_f32, Stroke::new(1.5_f32, pal.text_primary));
             painter.circle_filled(p, 2.0_f32, pal.text_primary);
 
-            let nx = ((p.x - rect.center().x) / (rect.width() * 0.48)).clamp(-1.0, 1.0);
-            let ny = ((p.y - rect.center().y) / (rect.height() * 0.48)).clamp(-1.0, 1.0);
-            return Some((nx, ny));
+            cursor_norm = Some((
+                ((p.x - rect.center().x) / (rect.width() * 0.48)).clamp(-1.0, 1.0),
+                ((p.y - rect.center().y) / (rect.height() * 0.48)).clamp(-1.0, 1.0),
+            ));
         }
     }
 
-    None
+    ArenaOutput {
+        cursor_norm,
+        clicked_waypoint: None,
+    }
 }

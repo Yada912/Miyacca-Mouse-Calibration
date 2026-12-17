@@ -1,0 +1,17 @@
+{
+  "id": "tremor-steady-hand",
+  "name": "Tremor & Steady-Hand Assist",
+  "category": "Accessibility",
+  "description": "Attenuates involuntary 4-8 Hz hand tremor and resting micro-shimmer while preserving intentional sweeps.",
+  "citation_note": "Feys et al. (JRRD 2001), Wobbrock & Gajos (TACCESS 2008), Casiez et al. (CHI 2012).",
+  "sensitivity_scale": 0.8,
+  "yx_bias": 1.0,
+  "smoothing_add": 0.58,
+  "deadzone_add": 0.85,
+  "angle_snap_add_deg": 1.0,
+  "accel_mode": "Natural",
+  "accel_strength": 0.18,
+  "accel_cap": 1.25,
+  "velocity_midpoint": 7.5,
+  "custom_curve_points": [[0.0, 0.72], [4.0, 0.9], [14.0, 1.2]]
+}

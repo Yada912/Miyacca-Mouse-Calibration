@@ -1,0 +1,17 @@
+{
+  "id": "fps-velocity-flow",
+  "name": "FPS Velocity Flow",
+  "category": "Velocity",
+  "description": "Crisp low-speed tracking transitioning smoothly into a bounded high-speed flick ceiling.",
+  "citation_note": "Fitts's Law ballistic/corrective submovements (MacKenzie 1992) + RawAccel Synchronous.",
+  "sensitivity_scale": 0.9,
+  "yx_bias": 1.0,
+  "smoothing_add": 0.0,
+  "deadzone_add": 0.0,
+  "angle_snap_add_deg": 0.0,
+  "accel_mode": "Synchronous",
+  "accel_strength": 0.35,
+  "accel_cap": 1.45,
+  "velocity_midpoint": 7.0,
+  "custom_curve_points": [[0.0, 0.9], [7.0, 1.15], [16.0, 1.45]]
+}

@@ -43,7 +43,7 @@ impl PanelId {
             Self::StatusBar => "Status & Backend",
             Self::RawVsCalibrated => "Raw vs Calibrated",
             Self::PolarDiff => "Surface Polar Radar",
-            Self::QuickPresets => "Quick Presets",
+            Self::QuickPresets => "Calibrations <-> Styles",
             Self::AppRulesSummary => "App Rules",
         }
     }
@@ -61,6 +61,14 @@ pub struct ThemeColors {
     pub accent_warn: String,
     pub window_alpha: f32,
     pub panel_alpha: f32,
+    #[serde(default)]
+    pub background_image_path: Option<String>,
+    #[serde(default = "default_bg_image_opacity")]
+    pub background_image_opacity: f32,
+}
+
+fn default_bg_image_opacity() -> f32 {
+    0.35
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -69,6 +77,10 @@ pub struct ThemeTypography {
     pub font_size_heading: f32,
     pub font_size_small: f32,
     pub font_size_mono: f32,
+    #[serde(default)]
+    pub font_family_primary: Option<String>,
+    #[serde(default)]
+    pub font_family_secondary: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -124,6 +136,8 @@ impl UiThemePreset {
                 accent_warn: "#F59E0B".to_string(),
                 window_alpha: 1.0,
                 panel_alpha: 1.0,
+                background_image_path: None,
+                background_image_opacity: 0.35,
             },
             typography: default_typography(),
             geometry: default_geometry(true),
@@ -146,6 +160,8 @@ impl UiThemePreset {
                 accent_warn: "#D97706".to_string(),
                 window_alpha: 1.0,
                 panel_alpha: 1.0,
+                background_image_path: None,
+                background_image_opacity: 0.35,
             },
             typography: default_typography(),
             geometry: default_geometry(true),
@@ -168,6 +184,8 @@ impl UiThemePreset {
                 accent_warn: "#F59E0B".to_string(),
                 window_alpha: 0.28,
                 panel_alpha: 0.72,
+                background_image_path: None,
+                background_image_opacity: 0.35,
             },
             typography: default_typography(),
             geometry: default_geometry(true),
@@ -187,6 +205,7 @@ impl UiThemePreset {
     pub fn sanitized(mut self) -> Self {
         self.colors.window_alpha = self.colors.window_alpha.clamp(0.0, 1.0);
         self.colors.panel_alpha = self.colors.panel_alpha.clamp(0.15, 1.0);
+        self.colors.background_image_opacity = self.colors.background_image_opacity.clamp(0.0, 1.0);
         self.typography.font_size_base = self.typography.font_size_base.clamp(10.0, 26.0);
         self.typography.font_size_heading = self.typography.font_size_heading.clamp(12.0, 34.0);
         self.typography.font_size_small = self.typography.font_size_small.clamp(8.0, 20.0);
@@ -262,6 +281,8 @@ fn default_typography() -> ThemeTypography {
         font_size_heading: 17.0,
         font_size_small: 11.5,
         font_size_mono: 12.5,
+        font_family_primary: None,
+        font_family_secondary: None,
     }
 }
 

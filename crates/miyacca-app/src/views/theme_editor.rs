@@ -1,15 +1,18 @@
 use crate::style::{color_edit_hex, panel_frame, Palette};
 use eframe::egui::{self, RichText};
 use miyacca_core::{LayoutDensity, LayoutDirection, PanelId, ThemeMode, UiThemePreset};
+use std::path::PathBuf;
 
 #[derive(Default)]
 pub struct ThemeEditorState {
     pub status_msg: String,
+    pub font_filter: String,
 }
 
 pub fn render_theme_editor(
     ui: &mut egui::Ui,
     theme: &mut UiThemePreset,
+    system_fonts: &[(String, PathBuf)],
     state: &mut ThemeEditorState,
     pal: &Palette,
 ) -> bool {
@@ -76,7 +79,7 @@ pub fn render_theme_editor(
         ui.separator();
         ui.columns(2, |cols| {
             cols[0].vertical(|ui| {
-                ui.label(RichText::new("Monochrome + 2 Accents").strong());
+                ui.label(RichText::new("Colors, Background & Transparency").strong());
                 changed |= color_edit_hex(ui, "Background Primary", &mut theme.colors.bg_primary);
                 changed |= color_edit_hex(ui, "Surface Card", &mut theme.colors.bg_surface);
                 changed |= color_edit_hex(ui, "Inner Panel", &mut theme.colors.bg_panel);
@@ -100,7 +103,58 @@ pub fn render_theme_editor(
                     .changed();
 
                 ui.add_space(6.0);
-                ui.label(RichText::new("Typography").strong());
+                ui.label(RichText::new("Background Image").strong());
+                ui.horizontal_wrapped(|ui| {
+                    if ui.button("Choose Image").clicked() {
+                        if let Some(p) = rfd::FileDialog::new()
+                            .add_filter("Images", &["png", "jpg", "jpeg", "webp"])
+                            .pick_file()
+                        {
+                            theme.colors.background_image_path = Some(p.display().to_string());
+                            changed = true;
+                        }
+                    }
+                    if theme.colors.background_image_path.is_some()
+                        && ui.button("Clear Image").clicked()
+                    {
+                        theme.colors.background_image_path = None;
+                        changed = true;
+                    }
+                });
+                if let Some(img_path) = &theme.colors.background_image_path {
+                    ui.small(RichText::new(img_path).color(pal.text_muted));
+                    changed |= ui
+                        .add(
+                            egui::Slider::new(
+                                &mut theme.colors.background_image_opacity,
+                                0.0..=1.0,
+                            )
+                            .text("Background Opacity"),
+                        )
+                        .changed();
+                }
+
+                ui.add_space(6.0);
+                ui.label(RichText::new("Typography & Custom Fonts").strong());
+                ui.horizontal(|ui| {
+                    ui.small("Filter Fonts:");
+                    ui.text_edit_singleline(&mut state.font_filter);
+                });
+                changed |= font_selector_row(
+                    ui,
+                    "Primary Font",
+                    &mut theme.typography.font_family_primary,
+                    system_fonts,
+                    &state.font_filter,
+                );
+                changed |= font_selector_row(
+                    ui,
+                    "Secondary / Mono Font",
+                    &mut theme.typography.font_family_secondary,
+                    system_fonts,
+                    &state.font_filter,
+                );
+
                 changed |= ui
                     .add(
                         egui::Slider::new(&mut theme.typography.font_size_base, 10.0..=22.0)
@@ -253,5 +307,61 @@ pub fn render_theme_editor(
     if changed {
         *theme = theme.clone().sanitized();
     }
+    changed
+}
+
+fn font_selector_row(
+    ui: &mut egui::Ui,
+    label: &str,
+    slot: &mut Option<String>,
+    system_fonts: &[(String, PathBuf)],
+    filter: &str,
+) -> bool {
+    let mut changed = false;
+    let cur = slot
+        .clone()
+        .unwrap_or_else(|| "Default Built-In".to_string());
+    let filt_lower = filter.trim().to_ascii_lowercase();
+
+    ui.horizontal_wrapped(|ui| {
+        ui.small(format!("{label}:"));
+        egui::ComboBox::from_id_salt(label)
+            .selected_text(cur)
+            .show_ui(ui, |ui| {
+                if ui
+                    .selectable_label(slot.is_none(), "Default Built-In")
+                    .clicked()
+                {
+                    *slot = None;
+                    changed = true;
+                }
+                for (name, _) in system_fonts
+                    .iter()
+                    .filter(|(n, _)| {
+                        filt_lower.is_empty() || n.to_ascii_lowercase().contains(&filt_lower)
+                    })
+                    .take(80)
+                {
+                    let is_sel = slot.as_deref() == Some(name.as_str());
+                    if ui.selectable_label(is_sel, name).clicked() {
+                        *slot = Some(name.clone());
+                        changed = true;
+                    }
+                }
+            });
+        if ui.small_button("Browse .ttf/.otf").clicked() {
+            if let Some(p) = rfd::FileDialog::new()
+                .add_filter("Fonts", &["ttf", "otf"])
+                .pick_file()
+            {
+                *slot = Some(p.display().to_string());
+                changed = true;
+            }
+        }
+        if slot.is_some() && ui.small_button("Reset").clicked() {
+            *slot = None;
+            changed = true;
+        }
+    });
     changed
 }

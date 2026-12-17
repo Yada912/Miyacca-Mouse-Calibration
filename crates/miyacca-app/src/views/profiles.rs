@@ -1,9 +1,21 @@
 use crate::style::{panel_frame, Palette};
 use crate::widgets::preset_card::draw_preset_card;
+use crate::widgets::style_card::draw_style_card;
+use crate::widgets::style_curve::draw_style_curve_full;
 use eframe::egui::{self, RichText};
-use miyacca_core::{project_to_rawaccel, AppConfig, AppRule, DeviceKind, SurfaceProfile};
+use miyacca_core::{
+    project_to_rawaccel, AppConfig, AppRule, DeviceKind, MotionStyle, StyleAccelMode,
+    StyleCategory, SurfaceProfile,
+};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProfilesSubTab {
+    SurfaceProfiles,
+    MotionStyles,
+}
 
 pub struct ProfilesViewState {
+    pub sub_tab: ProfilesSubTab,
     pub new_rule_name: String,
     pub new_rule_process: String,
     pub new_rule_title: String,
@@ -17,6 +29,7 @@ pub struct ProfilesViewState {
 impl Default for ProfilesViewState {
     fn default() -> Self {
         Self {
+            sub_tab: ProfilesSubTab::SurfaceProfiles,
             new_rule_name: "My App Rule".to_string(),
             new_rule_process: "blender.exe".to_string(),
             new_rule_title: String::new(),
@@ -45,11 +58,62 @@ pub fn render_profiles(
     let mut action = ProfilesAction::None;
     let theme = config.active_theme.clone();
 
+    ui.horizontal(|ui| {
+        if ui
+            .selectable_label(
+                state.sub_tab == ProfilesSubTab::SurfaceProfiles,
+                "Surface Profiles & App Rules",
+            )
+            .clicked()
+        {
+            state.sub_tab = ProfilesSubTab::SurfaceProfiles;
+        }
+        if ui
+            .selectable_label(
+                state.sub_tab == ProfilesSubTab::MotionStyles,
+                "Motion Style Pipeline Builder",
+            )
+            .clicked()
+        {
+            state.sub_tab = ProfilesSubTab::MotionStyles;
+        }
+    });
+    ui.add_space(6.0);
+
+    match state.sub_tab {
+        ProfilesSubTab::SurfaceProfiles => {
+            render_surface_and_rules(ui, config, state, recent_apps, &theme, pal, &mut action);
+        }
+        ProfilesSubTab::MotionStyles => {
+            render_style_pipeline(ui, config, state, &theme, pal, &mut action);
+        }
+    }
+
+    action
+}
+
+fn render_surface_and_rules(
+    ui: &mut egui::Ui,
+    config: &mut AppConfig,
+    state: &mut ProfilesViewState,
+    recent_apps: &[String],
+    theme: &miyacca_core::UiThemePreset,
+    pal: &Palette,
+    action: &mut ProfilesAction,
+) {
     ui.columns(2, |cols| {
-        // Left column: Surface Preset Cards + full parameter tuning.
-        panel_frame(&theme, pal).show(&mut cols[0], |ui| {
+        panel_frame(theme, pal).show(&mut cols[0], |ui| {
             ui.set_width(ui.available_width());
-            ui.label(RichText::new("Surface Profiles").strong());
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("Surface Profiles").strong());
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let lbl = if config.enabled { "Disable" } else { "Enable" };
+                    if ui.small_button(lbl).clicked() {
+                        config.enabled = !config.enabled;
+                        *action = ProfilesAction::ProfilesChanged;
+                    }
+                });
+            });
             ui.add_space(4.0);
 
             ui.horizontal_wrapped(|ui| {
@@ -68,7 +132,7 @@ pub fn render_profiles(
                                 config.active_profile_id = prof.id.clone();
                                 config.profiles.push(prof);
                                 state.status_msg = "Imported surface profile.".to_string();
-                                action = ProfilesAction::ProfilesChanged;
+                                *action = ProfilesAction::ProfilesChanged;
                             }
                             Err(e) => state.status_msg = format!("Import failed: {e}"),
                         }
@@ -92,9 +156,10 @@ pub fn render_profiles(
                         .add_filter("JSON", &["json"])
                         .save_file()
                     {
+                        let effective = config.effective_profile();
                         let v = project_to_rawaccel(
-                            config.active_profile(),
-                            "1.6.1",
+                            &effective,
+                            "1.7.1",
                             config.selected_device_id.as_deref(),
                         );
                         if let Ok(json) = serde_json::to_string_pretty(&v) {
@@ -114,10 +179,20 @@ pub fn render_profiles(
                 .unwrap_or(0);
 
             for (i, prof) in config.profiles.iter().enumerate() {
-                if draw_preset_card(ui, prof, i == active_idx, &theme, pal, card_w).clicked() {
+                if draw_preset_card(
+                    ui,
+                    prof,
+                    config.enabled && i == active_idx,
+                    theme,
+                    pal,
+                    card_w,
+                )
+                .clicked()
+                {
                     config.active_profile_id = prof.id.clone();
+                    config.enabled = true;
                     active_idx = i;
-                    action = ProfilesAction::ProfilesChanged;
+                    *action = ProfilesAction::ProfilesChanged;
                 }
                 ui.add_space(4.0);
             }
@@ -127,13 +202,13 @@ pub fn render_profiles(
                 ui.horizontal(|ui| {
                     ui.small("Name:");
                     if ui.text_edit_singleline(&mut prof.name).changed() {
-                        action = ProfilesAction::ProfilesChanged;
+                        *action = ProfilesAction::ProfilesChanged;
                     }
                 });
                 ui.horizontal(|ui| {
                     ui.small("Description:");
                     if ui.text_edit_singleline(&mut prof.description).changed() {
-                        action = ProfilesAction::ProfilesChanged;
+                        *action = ProfilesAction::ProfilesChanged;
                     }
                 });
                 ui.horizontal(|ui| {
@@ -147,7 +222,7 @@ pub fn render_profiles(
                                     .selectable_value(&mut prof.device_kind, kind, lbl)
                                     .changed()
                                 {
-                                    action = ProfilesAction::ProfilesChanged;
+                                    *action = ProfilesAction::ProfilesChanged;
                                 }
                             }
                         });
@@ -157,13 +232,13 @@ pub fn render_profiles(
                     .add(egui::Slider::new(&mut prof.global_gain, 0.35..=2.5).text("Global Gain"))
                     .changed()
                 {
-                    action = ProfilesAction::ProfilesChanged;
+                    *action = ProfilesAction::ProfilesChanged;
                 }
                 if ui
                     .add(egui::Slider::new(&mut prof.rotation_deg, -25.0..=25.0).text("Tilt (deg)"))
                     .changed()
                 {
-                    action = ProfilesAction::ProfilesChanged;
+                    *action = ProfilesAction::ProfilesChanged;
                 }
                 if ui
                     .add(
@@ -172,7 +247,7 @@ pub fn render_profiles(
                     )
                     .changed()
                 {
-                    action = ProfilesAction::ProfilesChanged;
+                    *action = ProfilesAction::ProfilesChanged;
                 }
                 if ui
                     .add(
@@ -181,7 +256,7 @@ pub fn render_profiles(
                     )
                     .changed()
                 {
-                    action = ProfilesAction::ProfilesChanged;
+                    *action = ProfilesAction::ProfilesChanged;
                 }
                 if ui
                     .add(
@@ -190,7 +265,7 @@ pub fn render_profiles(
                     )
                     .changed()
                 {
-                    action = ProfilesAction::ProfilesChanged;
+                    *action = ProfilesAction::ProfilesChanged;
                 }
                 if ui
                     .add(
@@ -199,13 +274,13 @@ pub fn render_profiles(
                     )
                     .changed()
                 {
-                    action = ProfilesAction::ProfilesChanged;
+                    *action = ProfilesAction::ProfilesChanged;
                 }
                 if ui
                     .add(egui::Slider::new(&mut prof.spike_clamp, 40.0..=400.0).text("Spike Clamp"))
                     .changed()
                 {
-                    action = ProfilesAction::ProfilesChanged;
+                    *action = ProfilesAction::ProfilesChanged;
                 }
 
                 ui.add_space(4.0);
@@ -216,7 +291,7 @@ pub fn render_profiles(
                         prof.apply_cardinal_trim(state.yx_trim, state.lr_trim, 1.0);
                         state.yx_trim = 1.0;
                         state.lr_trim = 1.0;
-                        action = ProfilesAction::ProfilesChanged;
+                        *action = ProfilesAction::ProfilesChanged;
                     }
                 });
             }
@@ -224,7 +299,7 @@ pub fn render_profiles(
             if config.profiles.len() > 1 && ui.button("Delete Active Profile").clicked() {
                 config.profiles.remove(active_idx);
                 config.active_profile_id = config.profiles[0].id.clone();
-                action = ProfilesAction::ProfilesChanged;
+                *action = ProfilesAction::ProfilesChanged;
             }
 
             ui.separator();
@@ -237,7 +312,7 @@ pub fn render_profiles(
                     } else {
                         Some(writer_buf)
                     };
-                    action = ProfilesAction::WriterPathChanged;
+                    *action = ProfilesAction::WriterPathChanged;
                 }
                 if ui.button("Browse").clicked() {
                     if let Some(p) = rfd::FileDialog::new()
@@ -245,14 +320,13 @@ pub fn render_profiles(
                         .pick_file()
                     {
                         config.rawaccel_writer_path = Some(p.display().to_string());
-                        action = ProfilesAction::WriterPathChanged;
+                        *action = ProfilesAction::WriterPathChanged;
                     }
                 }
             });
         });
 
-        // Right column: App-Aware Auto-Switch Rules.
-        panel_frame(&theme, pal).show(&mut cols[1], |ui| {
+        panel_frame(theme, pal).show(&mut cols[1], |ui| {
             ui.set_width(ui.available_width());
             ui.label(RichText::new("App-Aware Auto-Switch Rules").strong());
             ui.small("Switch surface profile (and optional UI preset) automatically per app.");
@@ -330,7 +404,7 @@ pub fn render_profiles(
                     },
                     enabled: true,
                 });
-                action = ProfilesAction::ProfilesChanged;
+                *action = ProfilesAction::ProfilesChanged;
             }
 
             ui.separator();
@@ -338,7 +412,7 @@ pub fn render_profiles(
             for (idx, rule) in config.app_rules.iter_mut().enumerate() {
                 ui.horizontal(|ui| {
                     if ui.checkbox(&mut rule.enabled, "").changed() {
-                        action = ProfilesAction::ProfilesChanged;
+                        *action = ProfilesAction::ProfilesChanged;
                     }
                     ui.label(format!("{} ({})", rule.name, rule.process_name));
                     if ui.small_button("Remove").clicked() {
@@ -348,7 +422,7 @@ pub fn render_profiles(
             }
             if let Some(idx) = remove_idx {
                 config.app_rules.remove(idx);
-                action = ProfilesAction::ProfilesChanged;
+                *action = ProfilesAction::ProfilesChanged;
             }
 
             if !state.status_msg.is_empty() {
@@ -357,6 +431,222 @@ pub fn render_profiles(
             }
         });
     });
+}
 
-    action
+fn render_style_pipeline(
+    ui: &mut egui::Ui,
+    config: &mut AppConfig,
+    state: &mut ProfilesViewState,
+    theme: &miyacca_core::UiThemePreset,
+    pal: &Palette,
+    action: &mut ProfilesAction,
+) {
+    ui.columns(2, |cols| {
+        // Left: Style Cards (including special-needs / ergonomic presets) + Create/Import/Export.
+        panel_frame(theme, pal).show(&mut cols[0], |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("Motion Styles (Layer 2)").strong());
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let lbl = if config.style_enabled { "Disable Style" } else { "Enable Style" };
+                    if ui.small_button(lbl).clicked() {
+                        config.style_enabled = !config.style_enabled;
+                        *action = ProfilesAction::ProfilesChanged;
+                    }
+                });
+            });
+            ui.small("Behavioral profiles layered on top of your surface calibration (ergonomic, tremor assist, CAD, FPS).");
+            ui.add_space(4.0);
+
+            ui.horizontal_wrapped(|ui| {
+                if ui.button(RichText::new("+ New Custom Style").color(pal.accent_main)).clicked() {
+                    let mut custom = MotionStyle::neutral();
+                    let n = config.styles.len() + 1;
+                    custom.id = format!("custom-style-{n}");
+                    custom.name = format!("Custom Style #{n}");
+                    custom.category = StyleCategory::Custom;
+                    custom.description = "User-created behavioral motion style.".to_string();
+                    config.active_style_id = custom.id.clone();
+                    config.style_enabled = true;
+                    config.styles.push(custom);
+                    *action = ProfilesAction::ProfilesChanged;
+                }
+                if ui.button("Import Style JSON").clicked() {
+                    if let Some(path) = rfd::FileDialog::new().add_filter("JSON", &["json"]).pick_file() {
+                        match std::fs::read_to_string(&path).and_then(|s| {
+                            MotionStyle::from_json(&s)
+                                .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))
+                        }) {
+                            Ok(mut st) => {
+                                st.id = format!("{}-{}", st.id, config.styles.len() + 1);
+                                config.active_style_id = st.id.clone();
+                                config.style_enabled = true;
+                                config.styles.push(st);
+                                state.status_msg = "Imported Motion Style JSON.".to_string();
+                                *action = ProfilesAction::ProfilesChanged;
+                            }
+                            Err(e) => state.status_msg = format!("Import failed: {e}"),
+                        }
+                    }
+                }
+                if ui.button("Export Style JSON").clicked() {
+                    if let Some(path) = rfd::FileDialog::new()
+                        .set_file_name("motion_style.json")
+                        .add_filter("JSON", &["json"])
+                        .save_file()
+                    {
+                        if let Ok(json) = config.active_style().to_pretty_json() {
+                            let _ = std::fs::write(path, json);
+                            state.status_msg = "Exported Motion Style JSON.".to_string();
+                        }
+                    }
+                }
+            });
+
+            ui.add_space(6.0);
+            let card_w = ui.available_width().max(220.0);
+            let active_idx = config
+                .styles
+                .iter()
+                .position(|s| s.id == config.active_style_id)
+                .unwrap_or(0);
+
+            for (i, st) in config.styles.iter().enumerate() {
+                if draw_style_card(ui, st, config.style_enabled && i == active_idx, theme, pal, card_w)
+                    .clicked()
+                {
+                    config.active_style_id = st.id.clone();
+                    config.style_enabled = true;
+                    *action = ProfilesAction::ProfilesChanged;
+                }
+                ui.add_space(4.0);
+            }
+        });
+
+        // Right: Live Style Pipeline Designer & Velocity Transfer Curve.
+        panel_frame(theme, pal).show(&mut cols[1], |ui| {
+            ui.set_width(ui.available_width());
+            ui.label(RichText::new("Style Pipeline Designer").strong());
+            let active_idx = config
+                .styles
+                .iter()
+                .position(|s| s.id == config.active_style_id)
+                .unwrap_or(0);
+
+            if let Some(st) = config.styles.get_mut(active_idx) {
+                let plot_w = ui.available_width().max(220.0);
+                draw_style_curve_full(ui, st, pal, egui::vec2(plot_w, 165.0));
+                ui.add_space(6.0);
+
+                ui.horizontal(|ui| {
+                    ui.small("Name:");
+                    if ui.text_edit_singleline(&mut st.name).changed() {
+                        *action = ProfilesAction::ProfilesChanged;
+                    }
+                });
+                ui.horizontal(|ui| {
+                    ui.small("Description:");
+                    if ui.text_edit_singleline(&mut st.description).changed() {
+                        *action = ProfilesAction::ProfilesChanged;
+                    }
+                });
+                ui.horizontal(|ui| {
+                    ui.small("Category:");
+                    egui::ComboBox::from_id_salt("style_cat_combo")
+                        .selected_text(st.category.label())
+                        .show_ui(ui, |ui| {
+                            for cat in StyleCategory::ALL {
+                                if ui.selectable_value(&mut st.category, cat, cat.label()).changed() {
+                                    *action = ProfilesAction::ProfilesChanged;
+                                }
+                            }
+                        });
+                    ui.small("Curve:");
+                    egui::ComboBox::from_id_salt("style_accel_combo")
+                        .selected_text(st.accel_mode.label())
+                        .show_ui(ui, |ui| {
+                            for mode in StyleAccelMode::ALL {
+                                if ui.selectable_value(&mut st.accel_mode, mode, mode.label()).changed() {
+                                    *action = ProfilesAction::ProfilesChanged;
+                                }
+                            }
+                        });
+                });
+
+                if ui
+                    .add(egui::Slider::new(&mut st.sensitivity_scale, 0.35..=2.0).text("Base Sens Scale"))
+                    .changed()
+                {
+                    *action = ProfilesAction::ProfilesChanged;
+                }
+                if ui
+                    .add(egui::Slider::new(&mut st.yx_bias, 0.7..=1.35).text("Vertical Y/X Bias"))
+                    .changed()
+                {
+                    *action = ProfilesAction::ProfilesChanged;
+                }
+                if ui
+                    .add(egui::Slider::new(&mut st.smoothing_add, 0.0..=0.85).text("Extra Jitter/Tremor Smooth"))
+                    .changed()
+                {
+                    *action = ProfilesAction::ProfilesChanged;
+                }
+                if ui
+                    .add(egui::Slider::new(&mut st.deadzone_add, 0.0..=2.0).text("Resting Deadzone (cnt)"))
+                    .changed()
+                {
+                    *action = ProfilesAction::ProfilesChanged;
+                }
+                if ui
+                    .add(egui::Slider::new(&mut st.angle_snap_add_deg, 0.0..=8.0).text("Axis Snap (deg)"))
+                    .changed()
+                {
+                    *action = ProfilesAction::ProfilesChanged;
+                }
+                if st.accel_mode != StyleAccelMode::None && st.accel_mode != StyleAccelMode::CustomCurve {
+                    if ui
+                        .add(egui::Slider::new(&mut st.accel_strength, 0.0..=1.0).text("Curve Strength"))
+                        .changed()
+                    {
+                        *action = ProfilesAction::ProfilesChanged;
+                    }
+                    if ui
+                        .add(egui::Slider::new(&mut st.accel_cap, 1.0..=2.5).text("Max Multiplier Cap"))
+                        .changed()
+                    {
+                        *action = ProfilesAction::ProfilesChanged;
+                    }
+                    if ui
+                        .add(egui::Slider::new(&mut st.velocity_midpoint, 1.5..=14.0).text("Velocity Midpoint"))
+                        .changed()
+                    {
+                        *action = ProfilesAction::ProfilesChanged;
+                    }
+                }
+                if st.accel_mode == StyleAccelMode::CustomCurve {
+                    ui.small("Custom LUT Control Points (Speed -> Multiplier):");
+                    for (idx, pt) in st.custom_curve_points.iter_mut().enumerate() {
+                        ui.horizontal(|ui| {
+                            ui.small(format!("P{}:", idx + 1));
+                            if ui.add(egui::DragValue::new(&mut pt[0]).range(0.0..=20.0).speed(0.1).prefix("spd ")).changed()
+                                || ui.add(egui::DragValue::new(&mut pt[1]).range(0.3..=2.5).speed(0.02).prefix("x ")).changed()
+                            {
+                                *action = ProfilesAction::ProfilesChanged;
+                            }
+                        });
+                    }
+                }
+                if !st.citation_note.is_empty() {
+                    ui.add_space(4.0);
+                    ui.small(RichText::new(format!("Research: {}", st.citation_note)).color(pal.text_muted));
+                }
+            }
+
+            if config.styles.len() > 1 && config.styles[active_idx].id != "neutral" && ui.button("Delete Active Style").clicked() {
+                config.styles.remove(active_idx);
+                config.active_style_id = config.styles[0].id.clone();
+                *action = ProfilesAction::ProfilesChanged;
+            }
+        });
+    });
 }

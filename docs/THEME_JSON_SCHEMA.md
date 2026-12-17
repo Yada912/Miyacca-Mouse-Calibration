@@ -48,8 +48,8 @@ Every color, transparency level, font size, spacing value, corner radius, and pa
 ## Field Reference
 
 - `mode`: `"Dark"` | `"Light"` | `"Transparent"`
-- `colors`: Any `#RRGGBB` or `#RRGGBBAA` hex value; `window_alpha` (`0.0..=1.0`) and `panel_alpha` (`0.15..=1.0`).
-- `typography`: Font sizes in logical points (`base`, `heading`, `small`, `mono`).
+- `colors`: Any `#RRGGBB` or `#RRGGBBAA` hex value; `window_alpha` (`0.0..=1.0`), `panel_alpha` (`0.15..=1.0`), optional `background_image_path` (`.png`/`.jpg`/`.webp`), and `background_image_opacity` (`0.0..=1.0`).
+- `typography`: Font sizes in logical points (`base`, `heading`, `small`, `mono`) plus optional `font_family_primary` and `font_family_secondary` (Windows font stem or `.ttf`/`.otf` path).
 - `geometry`: `corner_radius` (`0..=32`), `border_width` (`0.0..=4.0`), `panel_padding` (`2..=32`), `item_spacing` (`2.0..=28.0`), `window_decorations` (`true`/`false` for borderless glass).
 - `layout.direction`: `"Columns"` (2-column split using `column_weights[0]`) or `"Rows"` (single vertical stack).
 - `layout.density`: `"Compact"` | `"Normal"` | `"Spacious"`.

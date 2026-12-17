@@ -1,14 +1,17 @@
 use crate::branding;
-use crate::style::{apply_theme_to_ctx, root_frame, Palette};
+use crate::style::{
+    apply_theme_to_ctx, discover_system_fonts, paint_background_image, root_frame, BgImageCache,
+    FontManager, Palette,
+};
 use crate::views::calibrate::{finalize_named, render_calibrate, CalibrateAction, CalibrateState};
 use crate::views::dashboard::{render_dashboard, DashboardAction, DashboardContext};
-use crate::views::profiles::{render_profiles, ProfilesAction, ProfilesViewState};
+use crate::views::profiles::{render_profiles, ProfilesAction, ProfilesSubTab, ProfilesViewState};
 use crate::views::theme_editor::{render_theme_editor, ThemeEditorState};
 use crate::widgets::icons::{icon_pill_button, paint_icon, IconKind, PillStyle};
 use eframe::egui::{self, Key, RichText, ViewportCommand};
 use miyacca_core::{
-    AppConfig, ArenaSize, CalibrationPath, MotionProcessor, MouseDeviceSpec, ThemeMode,
-    UiThemePreset,
+    AppConfig, ArenaSize, CalibrationPath, MotionProcessor, MouseDeviceSpec, SurfaceProfile,
+    ThemeMode, TrackingStepOutcome, UiThemePreset,
 };
 use miyacca_platform::{
     active_app::current_foreground_app, devices::enumerate_mice,
@@ -25,14 +28,14 @@ use tray_icon::{TrayIcon, TrayIconBuilder, TrayIconEvent};
 enum Tab {
     Dashboard,
     Calibrate,
-    ProfilesAndApps,
+    ProfilesAndStyles,
     AppStyling,
 }
 
 struct TrayHandles {
     _tray: TrayIcon,
     show_id: MenuId,
-    toggle_id: MenuId,
+    deactivate_id: MenuId,
     calibrate_id: MenuId,
     quit_id: MenuId,
 }
@@ -65,27 +68,57 @@ pub struct MiyaccaApp {
     frame_raw_dy: f64,
     applied_fullscreen: bool,
     logo_tex: egui::TextureHandle,
+    system_fonts: Vec<(String, PathBuf)>,
+    font_mgr: FontManager,
+    bg_cache: BgImageCache,
 }
 
 impl MiyaccaApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
-        let config = load_config();
-        let active_prof = config.active_profile().clone();
+        let mut config = load_config();
+        if let Some(cp) = config.custom_paths.first().cloned() {
+            let _ = &cp;
+        }
+        let effective = config.effective_profile();
         let mut backend = BackendManager::new(
             config.backend_preference,
             config.rawaccel_writer_path.clone(),
             config.anti_cheat_watchlist.clone(),
         );
-        backend.enabled = config.enabled;
-        let _ = backend.apply(&active_prof, config.selected_device_id.as_deref());
+        backend.enabled = config.any_compensation_active();
+        if backend.enabled {
+            let _ = backend.apply(&effective, config.selected_device_id.as_deref());
+        } else {
+            let _ = backend.disable();
+        }
 
         let devices = enumerate_mice();
         let raw_rx = spawn_raw_input_listener();
-        let preview_processor = MotionProcessor::new(active_prof);
-        apply_theme_to_ctx(&config.active_theme, &cc.egui_ctx);
-        let logo_tex = branding::load_logo_texture(&cc.egui_ctx);
+        let preview_processor = MotionProcessor::new(effective);
 
+        let system_fonts = discover_system_fonts();
+        let mut font_mgr = FontManager::default();
+        font_mgr.sync(&cc.egui_ctx, &config.active_theme, &system_fonts);
+        apply_theme_to_ctx(&config.active_theme, &cc.egui_ctx);
+
+        let mut bg_cache = BgImageCache::default();
+        bg_cache.sync(
+            &cc.egui_ctx,
+            config.active_theme.colors.background_image_path.as_deref(),
+        );
+
+        let logo_tex = branding::load_logo_texture(&cc.egui_ctx);
         let tray = build_tray().ok();
+
+        let mut cal_state = CalibrateState::default();
+        if let Some(cp) = config.custom_paths.first().cloned() {
+            cal_state.draft_custom = cp.clone();
+            cal_state.params.custom_path = Some(cp);
+            cal_state.session.params = cal_state.params.clone();
+        }
+        if config.profiles.is_empty() {
+            config.profiles = AppConfig::default().profiles;
+        }
 
         Self {
             config,
@@ -99,7 +132,7 @@ impl MiyaccaApp {
             cal_pos: (0.0, 0.0),
             raw_speed_cps: 0.0,
             active_tab: Tab::Dashboard,
-            cal_state: CalibrateState::default(),
+            cal_state,
             profiles_state: ProfilesViewState::default(),
             theme_state: ThemeEditorState::default(),
             last_app_poll: Instant::now() - Duration::from_secs(2),
@@ -115,24 +148,41 @@ impl MiyaccaApp {
             frame_raw_dy: 0.0,
             applied_fullscreen: false,
             logo_tex,
+            system_fonts,
+            font_mgr,
+            bg_cache,
         }
     }
 
     fn apply_active_profile(&mut self) {
-        let prof = self.config.active_profile().clone();
-        self.preview_processor.set_profile(prof.clone());
-        let effective_enabled = self.config.enabled && !self.cal_state.recording;
-        self.backend.enabled = effective_enabled;
+        let effective = self.config.effective_profile();
+        let active_any = self.config.any_compensation_active() && !self.cal_state.recording;
+        self.preview_processor.set_profile(if active_any {
+            effective.clone()
+        } else {
+            SurfaceProfile::normal_baseline()
+        });
+        self.backend.enabled = active_any;
         self.backend.preference = self.config.backend_preference;
-        if let Err(e) = self
-            .backend
-            .apply(&prof, self.config.selected_device_id.as_deref())
-        {
+        let res = if active_any {
+            self.backend
+                .apply(&effective, self.config.selected_device_id.as_deref())
+        } else {
+            self.backend.disable()
+        };
+        if let Err(e) = res {
             self.last_error = Some(e);
         } else {
             self.last_error = None;
         }
         save_config(&self.config);
+    }
+
+    fn deactivate_all(&mut self) {
+        self.config.enabled = false;
+        self.config.style_enabled = false;
+        self.cal_state.recording = false;
+        self.apply_active_profile();
     }
 
     fn poll_raw_input(&mut self) {
@@ -170,7 +220,7 @@ impl MiyaccaApp {
         if self.active_tab != Tab::Calibrate || ctx.wants_keyboard_input() {
             return;
         }
-        let (space, r_key, f_key, esc, enter, k1, k2, k3, k4) = ctx.input(|i| {
+        let (space, r_key, f_key, esc, enter, k1, k2, k3, k4, k5, k6, k7) = ctx.input(|i| {
             (
                 i.key_pressed(Key::Space),
                 i.key_pressed(Key::R),
@@ -181,6 +231,9 @@ impl MiyaccaApp {
                 i.key_pressed(Key::Num2),
                 i.key_pressed(Key::Num3),
                 i.key_pressed(Key::Num4),
+                i.key_pressed(Key::Num5),
+                i.key_pressed(Key::Num6),
+                i.key_pressed(Key::Num7),
             )
         });
 
@@ -189,6 +242,10 @@ impl MiyaccaApp {
                 self.cal_state.reset_session();
                 self.cal_state.recording = true;
             } else {
+                if !self.cal_state.recording {
+                    self.cal_state.session.clear_warning();
+                    self.cal_state.editing_custom_path = false;
+                }
                 self.cal_state.recording = !self.cal_state.recording;
             }
         }
@@ -196,6 +253,7 @@ impl MiyaccaApp {
             self.cal_state.reset_session();
         }
         if f_key {
+            self.cal_state.editing_custom_path = false;
             self.cal_state.fullscreen_active = !self.cal_state.fullscreen_active;
             self.cal_state.params.arena_size = if self.cal_state.fullscreen_active {
                 ArenaSize::FullScreen
@@ -207,14 +265,18 @@ impl MiyaccaApp {
             self.cal_state.fullscreen_active = false;
             self.cal_state.params.arena_size = ArenaSize::Partial;
         }
-        if k1 {
-            self.cal_state.set_path(CalibrationPath::OrbitalLoop);
-        } else if k2 {
-            self.cal_state.set_path(CalibrationPath::EightWayStar);
-        } else if k3 {
-            self.cal_state.set_path(CalibrationPath::MultiZoneGrid);
-        } else if k4 {
-            self.cal_state.set_path(CalibrationPath::SpeedRamp);
+        for (pressed, path) in [
+            (k1, CalibrationPath::FullSuite),
+            (k2, CalibrationPath::OrbitalLoop),
+            (k3, CalibrationPath::PointToPointSnap),
+            (k4, CalibrationPath::EightWayStar),
+            (k5, CalibrationPath::MultiZoneGrid),
+            (k6, CalibrationPath::SpeedRamp),
+            (k7, CalibrationPath::Custom),
+        ] {
+            if pressed {
+                self.cal_state.set_path(path);
+            }
         }
         if enter && self.cal_state.session.can_finish() {
             let baseline = self.config.baseline_counts_per_ref;
@@ -230,7 +292,7 @@ impl MiyaccaApp {
         }
     }
 
-    fn save_and_activate_profile(&mut self, prof: miyacca_core::SurfaceProfile) {
+    fn save_and_activate_profile(&mut self, prof: SurfaceProfile) {
         let id = prof.id.clone();
         if let Some(existing) = self.config.profiles.iter_mut().find(|p| p.id == id) {
             *existing = prof;
@@ -238,6 +300,7 @@ impl MiyaccaApp {
             self.config.profiles.push(prof);
         }
         self.config.active_profile_id = id;
+        self.config.enabled = true;
         self.cal_state.recording = false;
         self.cal_state.fullscreen_active = false;
         self.cal_state.params.arena_size = ArenaSize::Partial;
@@ -298,10 +361,10 @@ impl MiyaccaApp {
             ctx.send_viewport_cmd(ViewportCommand::Focus);
         }
 
-        let Some((show_id, toggle_id, calibrate_id, quit_id)) = self.tray.as_ref().map(|t| {
+        let Some((show_id, deactivate_id, calibrate_id, quit_id)) = self.tray.as_ref().map(|t| {
             (
                 t.show_id.clone(),
-                t.toggle_id.clone(),
+                t.deactivate_id.clone(),
                 t.calibrate_id.clone(),
                 t.quit_id.clone(),
             )
@@ -316,9 +379,8 @@ impl MiyaccaApp {
                 if self.window_visible {
                     ctx.send_viewport_cmd(ViewportCommand::Focus);
                 }
-            } else if ev.id == toggle_id {
-                self.config.enabled = !self.config.enabled;
-                self.apply_active_profile();
+            } else if ev.id == deactivate_id {
+                self.deactivate_all();
             } else if ev.id == calibrate_id {
                 self.window_visible = true;
                 self.active_tab = Tab::Calibrate;
@@ -357,10 +419,8 @@ impl eframe::App for MiyaccaApp {
             .clamp(0.001, 0.1);
         self.last_frame_instant = now;
 
-        if is_kill_switch_pressed() && self.config.enabled {
-            self.config.enabled = false;
-            self.cal_state.recording = false;
-            self.apply_active_profile();
+        if is_kill_switch_pressed() && self.config.any_compensation_active() {
+            self.deactivate_all();
         }
 
         self.poll_raw_input();
@@ -370,15 +430,20 @@ impl eframe::App for MiyaccaApp {
         self.backend.tick();
 
         if self.active_tab == Tab::Calibrate && self.cal_state.recording {
-            self.cal_state.session.step_tracking(
+            match self.cal_state.session.step_tracking(
                 dt_sec,
                 self.cal_state.cursor_norm,
                 self.frame_raw_dx,
                 self.frame_raw_dy,
-            );
-            if self.cal_state.session.is_complete() {
-                let baseline = self.config.baseline_counts_per_ref;
-                self.cal_state.compute_preview(baseline);
+            ) {
+                TrackingStepOutcome::Running => {}
+                TrackingStepOutcome::PausedFalsePositive => {
+                    self.cal_state.recording = false;
+                }
+                TrackingStepOutcome::Completed => {
+                    let baseline = self.config.baseline_counts_per_ref;
+                    self.cal_state.compute_preview(baseline);
+                }
             }
         }
 
@@ -399,13 +464,37 @@ impl eframe::App for MiyaccaApp {
             33
         }));
 
+        self.font_mgr
+            .sync(ctx, &self.config.active_theme, &self.system_fonts);
+        self.bg_cache.sync(
+            ctx,
+            self.config
+                .active_theme
+                .colors
+                .background_image_path
+                .as_deref(),
+        );
         let pal = apply_theme_to_ctx(&self.config.active_theme, ctx);
         ctx.send_viewport_cmd(ViewportCommand::Decorations(
             !want_fullscreen && self.config.active_theme.geometry.window_decorations,
         ));
 
+        let has_bg_img = self.bg_cache.texture.is_some();
+        if let Some(bg_tex) = &self.bg_cache.texture {
+            let screen_rect = ctx.screen_rect();
+            let bg_painter = ctx.layer_painter(egui::LayerId::background());
+            paint_background_image(
+                &bg_painter,
+                screen_rect,
+                bg_tex,
+                self.config.active_theme.colors.background_image_opacity,
+                self.config.active_theme.colors.window_alpha,
+                self.config.active_theme.mode,
+            );
+        }
+
         egui::CentralPanel::default()
-            .frame(root_frame(&self.config.active_theme, &pal))
+            .frame(root_frame(&self.config.active_theme, &pal, has_bg_img))
             .show(ctx, |ui| {
                 if !want_fullscreen {
                     let nav_res = ui.horizontal(|ui| {
@@ -424,7 +513,11 @@ impl eframe::App for MiyaccaApp {
                         for (tab, icon, label) in [
                             (Tab::Dashboard, IconKind::Radar, "Dashboard"),
                             (Tab::Calibrate, IconKind::Target, "Calibrate"),
-                            (Tab::ProfilesAndApps, IconKind::Layers, "Profiles & Apps"),
+                            (
+                                Tab::ProfilesAndStyles,
+                                IconKind::Layers,
+                                "Profiles & Styles",
+                            ),
                             (Tab::AppStyling, IconKind::Sliders, "App Styling"),
                         ] {
                             let is_sel = self.active_tab == tab;
@@ -459,22 +552,19 @@ impl eframe::App for MiyaccaApp {
                                 self.window_visible = false;
                                 ctx.send_viewport_cmd(ViewportCommand::Visible(false));
                             }
-                            let a_fg = if self.config.enabled {
-                                pal.accent_main
-                            } else {
+                            let any_on = self.config.any_compensation_active();
+                            let a_fg = if any_on {
                                 pal.accent_warn
-                            };
-                            let a_lbl = if self.config.enabled {
-                                "Active"
                             } else {
-                                "Bypassed"
+                                pal.accent_main
                             };
+                            let a_lbl = if any_on { "Deactivate" } else { "Activate" };
                             if icon_pill_button(
                                 ui,
                                 IconKind::Power,
                                 a_lbl,
                                 PillStyle {
-                                    active: self.config.enabled,
+                                    active: any_on,
                                     fg: a_fg,
                                     fill: pal.bg_panel,
                                     border: a_fg,
@@ -483,8 +573,12 @@ impl eframe::App for MiyaccaApp {
                             )
                             .clicked()
                             {
-                                self.config.enabled = !self.config.enabled;
-                                self.apply_active_profile();
+                                if any_on {
+                                    self.deactivate_all();
+                                } else {
+                                    self.config.enabled = true;
+                                    self.apply_active_profile();
+                                }
                             }
                         });
                     });
@@ -496,7 +590,11 @@ impl eframe::App for MiyaccaApp {
                     ui.add_space(6.0);
                 }
 
-                if let Some(err) = &self.last_error {
+                if let Some(err) = self
+                    .last_error
+                    .as_ref()
+                    .or(self.bg_cache.last_error.as_ref())
+                {
                     ui.small(RichText::new(err).color(pal.accent_warn));
                 }
 
@@ -514,12 +612,31 @@ impl eframe::App for MiyaccaApp {
                         };
                         match render_dashboard(ui, &d_ctx, &pal) {
                             DashboardAction::None => {}
-                            DashboardAction::ToggleEnabled => {
+                            DashboardAction::DeactivateAll => self.deactivate_all(),
+                            DashboardAction::ToggleCalibration => {
                                 self.config.enabled = !self.config.enabled;
+                                self.apply_active_profile();
+                            }
+                            DashboardAction::DeactivateCalibration => {
+                                self.config.enabled = false;
+                                self.apply_active_profile();
+                            }
+                            DashboardAction::ToggleStyle => {
+                                self.config.style_enabled = !self.config.style_enabled;
+                                self.apply_active_profile();
+                            }
+                            DashboardAction::DeactivateStyle => {
+                                self.config.style_enabled = false;
                                 self.apply_active_profile();
                             }
                             DashboardAction::SelectProfile(id) => {
                                 self.config.active_profile_id = id;
+                                self.config.enabled = true;
+                                self.apply_active_profile();
+                            }
+                            DashboardAction::SelectStyle(id) => {
+                                self.config.active_style_id = id;
+                                self.config.style_enabled = true;
                                 self.apply_active_profile();
                             }
                             DashboardAction::SelectDevice(dev) => {
@@ -531,29 +648,57 @@ impl eframe::App for MiyaccaApp {
                                 self.apply_active_profile();
                             }
                             DashboardAction::OpenCalibrate => self.active_tab = Tab::Calibrate,
-                            DashboardAction::OpenProfiles => self.active_tab = Tab::ProfilesAndApps,
+                            DashboardAction::OpenProfiles => {
+                                self.profiles_state.sub_tab = ProfilesSubTab::SurfaceProfiles;
+                                self.active_tab = Tab::ProfilesAndStyles;
+                            }
+                            DashboardAction::OpenStyles => {
+                                self.profiles_state.sub_tab = ProfilesSubTab::MotionStyles;
+                                self.active_tab = Tab::ProfilesAndStyles;
+                            }
                         }
                     }
                     Tab::Calibrate => {
+                        let surf_name = if self.config.enabled {
+                            self.config.active_profile().name.clone()
+                        } else {
+                            "Calibration OFF".to_string()
+                        };
+                        let style_name = self.config.active_style().name.clone();
                         match render_calibrate(
                             ui,
                             &mut self.cal_state,
                             self.config.enabled,
+                            &surf_name,
+                            &style_name,
+                            self.config.style_enabled,
+                            &self.config.custom_paths,
                             self.config.baseline_counts_per_ref,
                             &self.config.active_theme,
                             &pal,
                         ) {
                             CalibrateAction::None => {}
+                            CalibrateAction::DeactivateAll => self.deactivate_all(),
                             CalibrateAction::ToggleCalibrationEnabled => {
                                 self.config.enabled = !self.config.enabled;
                                 self.apply_active_profile();
+                            }
+                            CalibrateAction::SaveCustomPath(cp) => {
+                                if let Some(existing) =
+                                    self.config.custom_paths.iter_mut().find(|p| p.id == cp.id)
+                                {
+                                    *existing = cp;
+                                } else {
+                                    self.config.custom_paths.push(cp);
+                                }
+                                save_config(&self.config);
                             }
                             CalibrateAction::SaveProfile(prof) => {
                                 self.save_and_activate_profile(*prof);
                             }
                         }
                     }
-                    Tab::ProfilesAndApps => {
+                    Tab::ProfilesAndStyles => {
                         match render_profiles(
                             ui,
                             &mut self.config,
@@ -574,6 +719,7 @@ impl eframe::App for MiyaccaApp {
                         if render_theme_editor(
                             ui,
                             &mut self.config.active_theme,
+                            &self.system_fonts,
                             &mut self.theme_state,
                             &pal,
                         ) {
@@ -617,6 +763,12 @@ fn load_config() -> AppConfig {
             if cfg.profiles.is_empty() {
                 cfg.profiles = AppConfig::default().profiles;
             }
+            if cfg.styles.is_empty() {
+                cfg.styles = AppConfig::default().styles;
+            }
+            if cfg.custom_paths.is_empty() {
+                cfg.custom_paths = AppConfig::default().custom_paths;
+            }
             cfg
         })
         .unwrap_or_default()
@@ -631,12 +783,12 @@ fn save_config(config: &AppConfig) {
 fn build_tray() -> Result<TrayHandles, Box<dyn std::error::Error>> {
     let menu = Menu::new();
     let show_item = MenuItem::new("Show / Hide Miyacca", true, None);
-    let toggle_item = MenuItem::new("Toggle Calibration", true, None);
+    let deactivate_item = MenuItem::new("Deactivate Calibration (1.0x)", true, None);
     let calibrate_item = MenuItem::new("Quick Calibrate", true, None);
     let quit_item = MenuItem::new("Quit", true, None);
 
     menu.append(&show_item)?;
-    menu.append(&toggle_item)?;
+    menu.append(&deactivate_item)?;
     menu.append(&calibrate_item)?;
     menu.append(&quit_item)?;
 
@@ -650,7 +802,7 @@ fn build_tray() -> Result<TrayHandles, Box<dyn std::error::Error>> {
     Ok(TrayHandles {
         _tray: tray,
         show_id: show_item.id().clone(),
-        toggle_id: toggle_item.id().clone(),
+        deactivate_id: deactivate_item.id().clone(),
         calibrate_id: calibrate_item.id().clone(),
         quit_id: quit_item.id().clone(),
     })

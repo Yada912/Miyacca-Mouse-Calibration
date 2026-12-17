@@ -1,7 +1,11 @@
 use eframe::egui::{
-    self, Color32, CornerRadius, FontId, Frame, Margin, Stroke, TextStyle, Visuals,
+    self, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Frame, Margin,
+    Pos2, Rect, Stroke, TextStyle, Visuals,
 };
 use miyacca_core::{format_hex_rgb, parse_hex_rgba, LayoutDensity, ThemeMode, UiThemePreset};
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Palette {
@@ -77,6 +81,182 @@ pub fn color_edit_hex(ui: &mut egui::Ui, label: &str, hex_value: &mut String) ->
         ui.label(label);
     });
     changed
+}
+
+/// Discovers installed TrueType/OpenType font files on Windows for custom UI typography.
+pub fn discover_system_fonts() -> Vec<(String, PathBuf)> {
+    let mut dirs = vec![PathBuf::from(r"C:\Windows\Fonts")];
+    if let Ok(local) = std::env::var("LOCALAPPDATA") {
+        dirs.push(
+            PathBuf::from(local)
+                .join("Microsoft")
+                .join("Windows")
+                .join("Fonts"),
+        );
+    }
+
+    let mut found: BTreeMap<String, PathBuf> = BTreeMap::new();
+    for dir in dirs {
+        if let Ok(entries) = std::fs::read_dir(dir) {
+            for entry in entries.flatten() {
+                let p = entry.path();
+                if let Some(ext) = p.extension().and_then(|e| e.to_str()) {
+                    if ext.eq_ignore_ascii_case("ttf") || ext.eq_ignore_ascii_case("otf") {
+                        if let Some(stem) = p.file_stem().and_then(|s| s.to_str()) {
+                            found.entry(stem.to_string()).or_insert(p);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    found.into_iter().collect()
+}
+
+/// Tracks and applies custom primary (Proportional) and secondary (Monospace) font files.
+#[derive(Default)]
+pub struct FontManager {
+    last_primary: Option<String>,
+    last_secondary: Option<String>,
+    initialized: bool,
+}
+
+impl FontManager {
+    pub fn sync(
+        &mut self,
+        ctx: &egui::Context,
+        theme: &UiThemePreset,
+        system_fonts: &[(String, PathBuf)],
+    ) {
+        let p_req = theme.typography.font_family_primary.clone();
+        let s_req = theme.typography.font_family_secondary.clone();
+        if self.initialized && self.last_primary == p_req && self.last_secondary == s_req {
+            return;
+        }
+        self.initialized = true;
+        self.last_primary = p_req.clone();
+        self.last_secondary = s_req.clone();
+
+        let mut defs = FontDefinitions::default();
+        if let Some(spec) = p_req.as_deref().filter(|s| !s.trim().is_empty()) {
+            if let Some(bytes) = resolve_font_bytes(spec, system_fonts) {
+                defs.font_data.insert(
+                    "miyacca_primary".to_string(),
+                    Arc::new(FontData::from_owned(bytes)),
+                );
+                defs.families
+                    .entry(FontFamily::Proportional)
+                    .or_default()
+                    .insert(0, "miyacca_primary".to_string());
+            }
+        }
+        if let Some(spec) = s_req.as_deref().filter(|s| !s.trim().is_empty()) {
+            if let Some(bytes) = resolve_font_bytes(spec, system_fonts) {
+                defs.font_data.insert(
+                    "miyacca_secondary".to_string(),
+                    Arc::new(FontData::from_owned(bytes)),
+                );
+                defs.families
+                    .entry(FontFamily::Monospace)
+                    .or_default()
+                    .insert(0, "miyacca_secondary".to_string());
+            }
+        }
+        ctx.set_fonts(defs);
+    }
+}
+
+fn resolve_font_bytes(spec: &str, system_fonts: &[(String, PathBuf)]) -> Option<Vec<u8>> {
+    let direct = Path::new(spec);
+    if direct.is_file() {
+        return std::fs::read(direct).ok();
+    }
+    if let Some((_, p)) = system_fonts
+        .iter()
+        .find(|(name, _)| name.eq_ignore_ascii_case(spec))
+    {
+        return std::fs::read(p).ok();
+    }
+    None
+}
+
+/// Caches the user's custom background image as an egui texture.
+#[derive(Default)]
+pub struct BgImageCache {
+    last_path: Option<String>,
+    pub texture: Option<egui::TextureHandle>,
+    pub last_error: Option<String>,
+}
+
+impl BgImageCache {
+    pub fn sync(&mut self, ctx: &egui::Context, path_opt: Option<&str>) {
+        let normalized = path_opt
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string);
+        if self.last_path == normalized {
+            return;
+        }
+        self.last_path = normalized.clone();
+        self.texture = None;
+        self.last_error = None;
+
+        if let Some(p) = normalized {
+            match image::open(&p) {
+                Ok(img) => {
+                    let rgba = img.to_rgba8();
+                    let size = [rgba.width() as usize, rgba.height() as usize];
+                    let color_img = egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw());
+                    self.texture = Some(ctx.load_texture(
+                        "miyacca_bg_image",
+                        color_img,
+                        egui::TextureOptions::LINEAR,
+                    ));
+                }
+                Err(e) => {
+                    self.last_error = Some(format!("Background image failed to load: {e}"));
+                }
+            }
+        }
+    }
+}
+
+pub fn paint_background_image(
+    painter: &egui::Painter,
+    rect: Rect,
+    tex: &egui::TextureHandle,
+    opacity: f32,
+    window_alpha: f32,
+    mode: ThemeMode,
+) {
+    let eff_alpha = match mode {
+        ThemeMode::Transparent => (opacity * window_alpha.max(0.25)).clamp(0.0, 1.0),
+        ThemeMode::Dark | ThemeMode::Light => opacity.clamp(0.0, 1.0),
+    };
+    if eff_alpha <= 0.01 {
+        return;
+    }
+
+    let tex_size = tex.size_vec2();
+    if tex_size.x <= 0.0 || tex_size.y <= 0.0 || rect.width() <= 0.0 || rect.height() <= 0.0 {
+        return;
+    }
+
+    // Cover-crop UV mapping so image fills viewport cleanly without distortion.
+    let rect_aspect = rect.width() / rect.height();
+    let tex_aspect = tex_size.x / tex_size.y;
+    let uv = if tex_aspect > rect_aspect {
+        let w = rect_aspect / tex_aspect;
+        let x0 = (1.0 - w) * 0.5;
+        Rect::from_min_max(Pos2::new(x0, 0.0), Pos2::new(x0 + w, 1.0))
+    } else {
+        let h = tex_aspect / rect_aspect;
+        let y0 = (1.0 - h) * 0.5;
+        Rect::from_min_max(Pos2::new(0.0, y0), Pos2::new(1.0, y0 + h))
+    };
+
+    let tint = Color32::from_rgba_unmultiplied(255, 255, 255, (eff_alpha * 255.0).round() as u8);
+    painter.image(tex.id(), rect, uv, tint);
 }
 
 pub fn apply_theme_to_ctx(theme: &UiThemePreset, ctx: &egui::Context) -> Palette {
@@ -176,11 +356,25 @@ pub fn panel_frame(theme: &UiThemePreset, pal: &Palette) -> Frame {
     }
 }
 
-pub fn root_frame(theme: &UiThemePreset, pal: &Palette) -> Frame {
-    let fill = match theme.mode {
-        ThemeMode::Transparent => pal.bg_primary,
-        ThemeMode::Dark | ThemeMode::Light => {
-            Color32::from_rgb(pal.bg_primary.r(), pal.bg_primary.g(), pal.bg_primary.b())
+pub fn root_frame(theme: &UiThemePreset, pal: &Palette, has_bg_image: bool) -> Frame {
+    let fill = if has_bg_image {
+        Color32::from_rgba_unmultiplied(
+            pal.bg_primary.r(),
+            pal.bg_primary.g(),
+            pal.bg_primary.b(),
+            match theme.mode {
+                ThemeMode::Transparent => (theme.colors.window_alpha * 140.0).round() as u8,
+                ThemeMode::Dark | ThemeMode::Light => {
+                    ((1.0 - theme.colors.background_image_opacity * 0.65) * 255.0).round() as u8
+                }
+            },
+        )
+    } else {
+        match theme.mode {
+            ThemeMode::Transparent => pal.bg_primary,
+            ThemeMode::Dark | ThemeMode::Light => {
+                Color32::from_rgb(pal.bg_primary.r(), pal.bg_primary.g(), pal.bg_primary.b())
+            }
         }
     };
     Frame {

@@ -35,11 +35,14 @@ pub fn draw_polar_and_pad(
         let diff = diff_summary(profile);
         ui.add_space(5.0);
         ui.horizontal_wrapped(|ui| {
-            legend_dot(ui, pal.text_muted, "1.0x Normal");
+            legend_dot(ui, pal.text_muted, "1.0x Normal")
+                .on_hover_text("Dashed 1.0x ring: ideal uniform cursor speed in every direction.");
             ui.add_space(6.0);
-            legend_dot(ui, pal.accent_warn, "Raw Surface");
+            legend_dot(ui, pal.accent_warn, "Raw Surface")
+                .on_hover_text("Measured physical surface tracking before compensation. Dips inward where the surface drags or drops sensor counts.");
             ui.add_space(6.0);
-            legend_dot(ui, pal.accent_main, "Calibrated Output");
+            legend_dot(ui, pal.accent_main, "Calibrated Output")
+                .on_hover_text("Net cursor response after applying Miyacca's directional gain curve—hugs the 1.0x Normal ring.");
             ui.add_space(10.0);
             ui.small(
                 egui::RichText::new(format!(
@@ -50,6 +53,9 @@ pub fn draw_polar_and_pad(
                     diff.speed_comp_pct
                 ))
                 .color(pal.text_muted),
+            )
+            .on_hover_text(
+                "Spread: max directional speed variance across 360 deg.\nZone Consistency: uniformity across all 3x3 desk regions (100% = completely even surface).\nJitter: resting/low-speed sensor shimmer score.\nSpeed Comp: boost applied during fast flicks to counter sensor drop-off.",
             );
         });
     }
@@ -272,7 +278,7 @@ fn draw_live_comparison_pad(
     cal_trail: &[(f32, f32)],
     show_captions: bool,
 ) {
-    let (rect, _) = ui.allocate_exact_size(egui::vec2(w, h), Sense::hover());
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(w, h), Sense::hover());
     let painter = ui.painter_at(rect);
     painter.rect(
         rect,
@@ -313,6 +319,10 @@ fn draw_live_comparison_pad(
             pal.accent_main,
         );
     }
+
+    resp.on_hover_text(
+        "Live Comparison Pad:\nTop (amber): Raw hardware sensor deltas directly from WM_INPUT.\nBottom (accent): Compensated movement after Surface Calibration + Motion Style.",
+    );
 }
 
 fn draw_trail_in_box(
@@ -345,10 +355,11 @@ fn draw_dashed_circle(painter: &egui::Painter, center: Pos2, radius: f32, stroke
     }
 }
 
-fn legend_dot(ui: &mut egui::Ui, color: Color32, text: &str) {
+fn legend_dot(ui: &mut egui::Ui, color: Color32, text: &str) -> egui::Response {
     ui.horizontal(|ui| {
         let (rect, _) = ui.allocate_exact_size(egui::vec2(10.0, 10.0), Sense::hover());
         ui.painter().circle_filled(rect.center(), 4.0_f32, color);
         ui.small(text);
-    });
+    })
+    .response
 }

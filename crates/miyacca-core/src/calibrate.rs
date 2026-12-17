@@ -3,37 +3,85 @@ use crate::profile::{DeviceKind, SurfaceProfile};
 use serde::{Deserialize, Serialize};
 use std::f64::consts::{PI, TAU};
 
+/// User-authored calibration path (smooth interpolated waypoints or point-to-point snaps).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CustomCalibrationPath {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    pub snap_mode: bool,
+    pub loop_path: bool,
+    pub waypoints: Vec<[f32; 2]>,
+}
+
+impl CustomCalibrationPath {
+    pub fn example_zigzag() -> Self {
+        Self {
+            id: "custom-diagonal-zigzag".to_string(),
+            name: "Diagonal Corner Sweep".to_string(),
+            description:
+                "Sweeps across top-left, bottom-right, top-right, and bottom-left corners."
+                    .to_string(),
+            snap_mode: false,
+            loop_path: true,
+            waypoints: vec![
+                [-0.72, -0.68],
+                [0.72, 0.68],
+                [0.72, -0.68],
+                [-0.72, 0.68],
+                [0.0, 0.0],
+            ],
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum CalibrationPath {
+    FullSuite,
     OrbitalLoop,
+    PointToPointSnap,
     EightWayStar,
     MultiZoneGrid,
     SpeedRamp,
+    Custom,
 }
 
 impl CalibrationPath {
-    pub const ALL: [Self; 4] = [
+    pub const ALL: [Self; 7] = [
+        Self::FullSuite,
         Self::OrbitalLoop,
+        Self::PointToPointSnap,
         Self::EightWayStar,
         Self::MultiZoneGrid,
         Self::SpeedRamp,
+        Self::Custom,
     ];
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::OrbitalLoop => "Orbital Loop",
+            Self::FullSuite => "Full Suite (All)",
+            Self::OrbitalLoop => "Orbital Spin",
+            Self::PointToPointSnap => "Point Snap",
             Self::EightWayStar => "8-Way Star",
             Self::MultiZoneGrid => "Multi-Zone ∞",
             Self::SpeedRamp => "Speed Ramp",
+            Self::Custom => "Custom Path",
         }
     }
 
     pub fn cue(self) -> &'static str {
         match self {
-            Self::OrbitalLoop => "Follow the moving dot smoothly around the circular loop.",
-            Self::EightWayStar => "Track the dot out and back along each of the 8 compass spokes.",
-            Self::MultiZoneGrid => "Follow the figure-8 path across every corner and center zone.",
-            Self::SpeedRamp => "Follow the dot as it alternates slow precision and fast sweeps.",
+            Self::FullSuite => {
+                "Comprehensive 5-stage suite: Spin, Point Snap, 8-Way Star, Multi-Zone ∞, and Speed Ramp."
+            }
+            Self::OrbitalLoop => "Spin smoothly around the circle to capture 360° directional gain.",
+            Self::PointToPointSnap => {
+                "Snap quickly onto each appearing target point (ISO 9241-411 reciprocal flicks)."
+            }
+            Self::EightWayStar => "Track out and back along all 8 cardinal & diagonal spokes.",
+            Self::MultiZoneGrid => "Trace the figure-8 across every corner and center surface zone.",
+            Self::SpeedRamp => "Track slow precision & fast sweep phases to measure speed drop-off.",
+            Self::Custom => "Follow your custom waypoint path.",
         }
     }
 }
@@ -50,25 +98,34 @@ pub struct CalibrationParams {
     pub arena_size: ArenaSize,
     pub target_speed: f32,
     pub laps: u8,
+    pub min_duration_secs: f32,
+    pub target_lock_threshold_pct: f32,
     pub lock_radius_norm: f32,
+    pub idle_pause_secs: f32,
     pub outlier_reject_sigma: f64,
     pub curve_smooth_passes: u8,
     pub enable_drift_correction: bool,
     pub enable_speed_comp: bool,
+    #[serde(default)]
+    pub custom_path: Option<CustomCalibrationPath>,
 }
 
 impl Default for CalibrationParams {
     fn default() -> Self {
         Self {
-            path: CalibrationPath::MultiZoneGrid,
+            path: CalibrationPath::FullSuite,
             arena_size: ArenaSize::Partial,
             target_speed: 1.0,
             laps: 2,
-            lock_radius_norm: 0.18,
+            min_duration_secs: 15.0,
+            target_lock_threshold_pct: 70.0,
+            lock_radius_norm: 0.19,
+            idle_pause_secs: 1.4,
             outlier_reject_sigma: 2.5,
             curve_smooth_passes: 1,
             enable_drift_correction: true,
             enable_speed_comp: true,
+            custom_path: None,
         }
     }
 }
@@ -78,9 +135,16 @@ pub struct TargetPoint {
     pub pos: (f32, f32),
     pub vel: (f32, f32),
     pub speed_tier: f32,
+    pub is_snap_target: bool,
 }
 
-/// Prompted 8-way compass angles in screen space (0 = Right, 90 = Down, -90 = Up).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TrackingStepOutcome {
+    Running,
+    PausedFalsePositive,
+    Completed,
+}
+
 pub const COMPASS_ANGLES_DEG: [f64; 8] = [-90.0, -45.0, 0.0, 45.0, 90.0, 135.0, 180.0, -135.0];
 pub const COMPASS_LABELS: [&str; 8] = [
     "Up",
@@ -93,18 +157,47 @@ pub const COMPASS_LABELS: [&str; 8] = [
     "Up-Left",
 ];
 
+const SNAP_POINTS: [(f32, f32); 9] = [
+    (0.0, 0.0),
+    (-0.70, -0.62),
+    (0.70, 0.62),
+    (0.70, -0.62),
+    (-0.70, 0.62),
+    (0.0, -0.72),
+    (0.0, 0.72),
+    (-0.76, 0.0),
+    (0.76, 0.0),
+];
+
 const MAX_TRAIL_POINTS: usize = 140;
+
+#[derive(Debug, Clone, Copy)]
+struct PendingFrame {
+    bin: usize,
+    lag: f64,
+    drift: f64,
+    zone: usize,
+    dist: f64,
+    speed_tier: f32,
+}
 
 #[derive(Debug, Clone)]
 pub struct CalibrationSession {
     pub params: CalibrationParams,
     progress_val: f32,
+    pub elapsed_valid_secs: f32,
     pub sample_count: usize,
     pub total_frames: usize,
     pub locked_frames: usize,
     pub is_locked: bool,
+    pub discarded_false_positives: usize,
+    pub false_positive_warning: Option<String>,
     pub target_trail: Vec<(f32, f32)>,
     pub cursor_trail: Vec<(f32, f32)>,
+    last_cursor: Option<(f32, f32)>,
+    idle_accum_secs: f32,
+    offtrack_accum_secs: f32,
+    pending_window: Vec<PendingFrame>,
     bin_lag_sum: [f64; BINS],
     bin_drift_sum: [f64; BINS],
     bin_frame_counts: [usize; BINS],
@@ -124,12 +217,19 @@ impl CalibrationSession {
         Self {
             params,
             progress_val: 0.0,
+            elapsed_valid_secs: 0.0,
             sample_count: 0,
             total_frames: 0,
             locked_frames: 0,
             is_locked: false,
+            discarded_false_positives: 0,
+            false_positive_warning: None,
             target_trail: Vec::with_capacity(MAX_TRAIL_POINTS),
             cursor_trail: Vec::with_capacity(MAX_TRAIL_POINTS),
+            last_cursor: None,
+            idle_accum_secs: 0.0,
+            offtrack_accum_secs: 0.0,
+            pending_window: Vec::with_capacity(64),
             bin_lag_sum: [0.0; BINS],
             bin_drift_sum: [0.0; BINS],
             bin_frame_counts: [0; BINS],
@@ -145,16 +245,31 @@ impl CalibrationSession {
         }
     }
 
-    pub fn progress(&self) -> f32 {
-        self.progress_val.clamp(0.0, 1.0)
+    pub fn clear_warning(&mut self) {
+        self.false_positive_warning = None;
+        self.idle_accum_secs = 0.0;
+        self.offtrack_accum_secs = 0.0;
     }
 
-    pub fn current_target(&self) -> TargetPoint {
-        self.target_at(self.progress_val)
+    pub fn progress(&self) -> f32 {
+        let time_prog = (self.elapsed_valid_secs / self.params.min_duration_secs.max(3.0)).min(1.0);
+        let lock_prog =
+            (self.lock_accuracy_pct() / self.params.target_lock_threshold_pct.max(10.0)).min(1.0);
+        (0.65 * time_prog + 0.35 * lock_prog).clamp(0.0, 1.0)
+    }
+
+    pub fn time_progress(&self) -> f32 {
+        (self.elapsed_valid_secs / self.params.min_duration_secs.max(3.0)).clamp(0.0, 1.0)
+    }
+
+    pub fn lock_threshold_met(&self) -> bool {
+        self.total_frames >= 20 && self.lock_accuracy_pct() >= self.params.target_lock_threshold_pct
     }
 
     pub fn is_complete(&self) -> bool {
-        self.progress_val >= 0.999
+        self.elapsed_valid_secs >= self.params.min_duration_secs.max(3.0)
+            && self.lock_threshold_met()
+            && self.can_finish()
     }
 
     pub fn can_finish(&self) -> bool {
@@ -175,22 +290,97 @@ impl CalibrationSession {
         self.zone_counts
     }
 
+    /// Returns `(stage_title, stage_explanation, stage_index_1based, total_stages)`.
+    pub fn stage_info(&self) -> (&'static str, &'static str, usize, usize) {
+        if self.params.path == CalibrationPath::FullSuite {
+            let u = self.progress_val.rem_euclid(1.0);
+            let idx = ((u * 5.0).floor() as usize).min(4);
+            match idx {
+                0 => (
+                    "Orbital Spin",
+                    "Measuring 360° circular polar gain & directional grain.",
+                    1,
+                    5,
+                ),
+                1 => (
+                    "Point-to-Point Snap",
+                    "Measuring ballistic corner snaps & directional overshoot.",
+                    2,
+                    5,
+                ),
+                2 => (
+                    "8-Way Star",
+                    "Isolating exact X/Y, L/R, U/D ratios & sensor tilt.",
+                    3,
+                    5,
+                ),
+                3 => (
+                    "Multi-Zone ∞",
+                    "Testing left, center & right desk zones for uneven patches.",
+                    4,
+                    5,
+                ),
+                _ => (
+                    "Speed Ramp",
+                    "Comparing slow precision vs fast sweeps for velocity drop-off.",
+                    5,
+                    5,
+                ),
+            }
+        } else {
+            (self.params.path.label(), self.params.path.cue(), 1, 1)
+        }
+    }
+
+    pub fn current_target(&self) -> TargetPoint {
+        self.target_at(self.progress_val)
+    }
+
     pub fn target_at(&self, progress: f32) -> TargetPoint {
         let laps = self.params.laps.max(1) as f32;
-        let lap_u = (progress.clamp(0.0, 1.0) * laps).fract();
-        let pos = eval_path_pos(self.params.path, lap_u);
-        let eps = 0.002_f32;
-        let next = eval_path_pos(self.params.path, (lap_u + eps).fract());
-        let vx = (next.0 - pos.0) / eps;
-        let vy = (next.1 - pos.1) / eps;
-        let speed_mag = (vx * vx + vy * vy).sqrt();
+        let lap_u = (progress * laps).rem_euclid(1.0);
 
-        let speed_tier = if self.params.path == CalibrationPath::SpeedRamp {
-            if (lap_u * 4.0) % 2.0 < 1.0 {
+        let (sub_path, sub_u) = if self.params.path == CalibrationPath::FullSuite {
+            let scaled = lap_u * 5.0;
+            let stage = (scaled.floor() as usize).min(4);
+            let local_u = scaled.fract();
+            let sp = match stage {
+                0 => CalibrationPath::OrbitalLoop,
+                1 => CalibrationPath::PointToPointSnap,
+                2 => CalibrationPath::EightWayStar,
+                3 => CalibrationPath::MultiZoneGrid,
+                _ => CalibrationPath::SpeedRamp,
+            };
+            (sp, local_u)
+        } else {
+            (self.params.path, lap_u)
+        };
+
+        let custom = self.params.custom_path.as_ref();
+        let pos = eval_path_pos(sub_path, sub_u, custom);
+        let is_snap = sub_path == CalibrationPath::PointToPointSnap
+            || (sub_path == CalibrationPath::Custom
+                && custom.map(|c| c.snap_mode).unwrap_or(false));
+
+        let (vx, vy) = if is_snap {
+            let prev_u = (sub_u - 0.12).rem_euclid(1.0);
+            let prev = eval_path_pos(sub_path, prev_u, custom);
+            ((pos.0 - prev.0) * 6.0, (pos.1 - prev.1) * 6.0)
+        } else {
+            let eps = 0.002_f32;
+            let next = eval_path_pos(sub_path, (sub_u + eps).rem_euclid(1.0), custom);
+            ((next.0 - pos.0) / eps, (next.1 - pos.1) / eps)
+        };
+
+        let speed_mag = (vx * vx + vy * vy).sqrt();
+        let speed_tier = if sub_path == CalibrationPath::SpeedRamp {
+            if (sub_u * 4.0) % 2.0 < 1.0 {
                 0.65
             } else {
                 1.45
             }
+        } else if is_snap {
+            1.35
         } else {
             (speed_mag / 4.2).clamp(0.5, 1.6)
         };
@@ -199,42 +389,69 @@ impl CalibrationSession {
             pos,
             vel: (vx, vy),
             speed_tier,
+            is_snap_target: is_snap,
         }
     }
 
     pub fn sample_preview_path(&self, steps: usize) -> Vec<(f32, f32)> {
         let count = steps.max(16);
+        let active_sub = if self.params.path == CalibrationPath::FullSuite {
+            let u = (self.progress_val * self.params.laps.max(1) as f32).rem_euclid(1.0);
+            match ((u * 5.0).floor() as usize).min(4) {
+                0 => CalibrationPath::OrbitalLoop,
+                1 => CalibrationPath::PointToPointSnap,
+                2 => CalibrationPath::EightWayStar,
+                3 => CalibrationPath::MultiZoneGrid,
+                _ => CalibrationPath::SpeedRamp,
+            }
+        } else {
+            self.params.path
+        };
+        let custom = self.params.custom_path.as_ref();
         (0..=count)
-            .map(|i| {
-                let u = i as f32 / count as f32;
-                eval_path_pos(self.params.path, u)
-            })
+            .map(|i| eval_path_pos(active_sub, i as f32 / count as f32, custom))
             .collect()
     }
 
-    /// Advances the target dot and records pointer tracking error + raw sensor deltas.
+    /// Advances calibration while guarding against false positives (idle mouse or off-track jumps).
     pub fn step_tracking(
         &mut self,
         dt_sec: f32,
         cursor_norm: Option<(f32, f32)>,
         raw_dx: f64,
         raw_dy: f64,
-    ) {
-        let base_lap_secs = match self.params.path {
-            CalibrationPath::OrbitalLoop => 4.2,
-            CalibrationPath::EightWayStar => 7.0,
-            CalibrationPath::MultiZoneGrid => 5.5,
-            CalibrationPath::SpeedRamp => 5.0,
+    ) -> TrackingStepOutcome {
+        let dt = dt_sec.clamp(0.0, 0.1);
+        let base_cycle_secs = self.params.min_duration_secs.max(5.0);
+        let speed_scale = self.params.target_speed.clamp(0.35, 2.5);
+
+        let raw_mag = (raw_dx * raw_dx + raw_dy * raw_dy).sqrt();
+        let cursor_move = match (cursor_norm, self.last_cursor) {
+            (Some(c), Some(prev)) => ((c.0 - prev.0).powi(2) + (c.1 - prev.1).powi(2)).sqrt(),
+            _ => 0.0,
         };
-        let total_secs = (self.params.laps.max(1) as f32 * base_lap_secs)
-            / self.params.target_speed.clamp(0.35, 2.5);
+        self.last_cursor = cursor_norm;
 
-        self.progress_val = (self.progress_val + dt_sec.max(0.0) / total_secs).min(1.0);
+        // False-positive guard #1: stationary mouse while calibrator is running.
+        if raw_mag < 0.5 && cursor_move < 0.0015 {
+            self.idle_accum_secs += dt;
+            if self.idle_accum_secs >= self.params.idle_pause_secs.clamp(0.5, 5.0) {
+                self.discarded_false_positives += self.pending_window.len().max(1);
+                self.pending_window.clear();
+                self.false_positive_warning = Some(
+                    "Paused (False Positive Guard): Mouse appears stationary — idle window discarded so bad data is excluded. Press [Space] when ready."
+                        .to_string(),
+                );
+                return TrackingStepOutcome::PausedFalsePositive;
+            }
+        } else {
+            self.idle_accum_secs = 0.0;
+        }
 
+        self.progress_val += (dt * speed_scale) / base_cycle_secs;
         let target = self.current_target();
         push_ring(&mut self.target_trail, target.pos);
 
-        let raw_mag = (raw_dx * raw_dx + raw_dy * raw_dy).sqrt();
         if raw_mag >= 1.2 {
             self.sample_count += 1;
             let raw_bin = angle_to_bin(raw_dy.atan2(raw_dx));
@@ -251,55 +468,99 @@ impl CalibrationSession {
             let err_y = (target.pos.1 - cy) as f64;
             let dist = (err_x * err_x + err_y * err_y).sqrt();
 
+            let max_err = self.params.outlier_reject_sigma.clamp(1.2, 5.0)
+                * self.params.lock_radius_norm as f64;
+
+            // False-positive guard #2: cursor stayed far off-target persistently.
+            if dist > max_err {
+                self.is_locked = false;
+                self.offtrack_accum_secs += dt;
+                self.discarded_false_positives += 1;
+                if self.offtrack_accum_secs >= 2.2 {
+                    self.pending_window.clear();
+                    self.false_positive_warning = Some(
+                        "Paused (False Positive Guard): Cursor stayed far off-target — outlier samples discarded. Move onto the dot and press [Space]."
+                            .to_string(),
+                    );
+                    return TrackingStepOutcome::PausedFalsePositive;
+                }
+                return TrackingStepOutcome::Running;
+            }
+
+            self.offtrack_accum_secs = 0.0;
+            self.elapsed_valid_secs += dt;
             self.total_frames += 1;
             self.is_locked = dist <= self.params.lock_radius_norm as f64;
             if self.is_locked {
                 self.locked_frames += 1;
             }
 
-            let max_err = self.params.outlier_reject_sigma.clamp(1.2, 5.0)
-                * self.params.lock_radius_norm as f64;
-            if dist <= max_err {
+            let v_mag = ((target.vel.0 * target.vel.0 + target.vel.1 * target.vel.1) as f64).sqrt();
+            if v_mag > 1e-4 {
+                let tx = target.vel.0 as f64 / v_mag;
+                let ty = target.vel.1 as f64 / v_mag;
+                let nx = -ty;
+                let ny = tx;
+
+                let lag_along = err_x * tx + err_y * ty;
+                let perp_drift = err_x * nx + err_y * ny;
+                let bin = angle_to_bin(ty.atan2(tx));
                 let zone = pos_to_zone(target.pos);
-                self.zone_err_sum[zone] += dist;
-                self.zone_counts[zone] += 1;
 
-                let v_mag =
-                    ((target.vel.0 * target.vel.0 + target.vel.1 * target.vel.1) as f64).sqrt();
-                if v_mag > 1e-4 {
-                    let tx = target.vel.0 as f64 / v_mag;
-                    let ty = target.vel.1 as f64 / v_mag;
-                    let nx = -ty;
-                    let ny = tx;
+                self.pending_window.push(PendingFrame {
+                    bin,
+                    lag: lag_along,
+                    drift: perp_drift,
+                    zone,
+                    dist,
+                    speed_tier: target.speed_tier,
+                });
 
-                    // Positive lag_along: cursor is behind target along path -> surface slower here.
-                    let lag_along = err_x * tx + err_y * ty;
-                    let perp_drift = err_x * nx + err_y * ny;
-
-                    let bin = angle_to_bin(ty.atan2(tx));
-                    self.bin_lag_sum[bin] += lag_along;
-                    self.bin_drift_sum[bin] += perp_drift;
-                    self.bin_frame_counts[bin] += 1;
-
-                    if target.speed_tier < 0.9 {
-                        self.slow_lag_sum += lag_along;
-                        self.slow_lag_count += 1;
-                    } else if target.speed_tier >= 1.1 {
-                        self.fast_lag_sum += lag_along;
-                        self.fast_lag_count += 1;
-                    }
+                if self.pending_window.len() > 10 {
+                    let committed = self.pending_window.remove(0);
+                    self.commit_frame(committed);
                 }
             }
+        }
+
+        if self.is_complete() {
+            self.flush_pending();
+            TrackingStepOutcome::Completed
+        } else {
+            TrackingStepOutcome::Running
+        }
+    }
+
+    fn commit_frame(&mut self, f: PendingFrame) {
+        self.bin_lag_sum[f.bin] += f.lag;
+        self.bin_drift_sum[f.bin] += f.drift;
+        self.bin_frame_counts[f.bin] += 1;
+        self.zone_err_sum[f.zone] += f.dist;
+        self.zone_counts[f.zone] += 1;
+        if f.speed_tier < 0.9 {
+            self.slow_lag_sum += f.lag;
+            self.slow_lag_count += 1;
+        } else if f.speed_tier >= 1.1 {
+            self.fast_lag_sum += f.lag;
+            self.fast_lag_count += 1;
+        }
+    }
+
+    fn flush_pending(&mut self) {
+        let frames = std::mem::take(&mut self.pending_window);
+        for f in frames {
+            self.commit_frame(f);
         }
     }
 
     pub fn finalize(
-        &self,
+        &mut self,
         name: &str,
         description: &str,
         baseline_counts: f64,
         device_kind: DeviceKind,
     ) -> SurfaceProfile {
+        self.flush_pending();
         let mut raw_bins = [1.0; BINS];
         let lock_r = (self.params.lock_radius_norm as f64).max(0.05);
 
@@ -326,7 +587,6 @@ impl CalibrationSession {
 
             let lag_resp = if has_lag {
                 let mean_lag = self.bin_lag_sum[i] / self.bin_frame_counts[i] as f64;
-                // Positive lag means the surface felt slower -> raw response < 1.0.
                 (1.0 - (mean_lag / lock_r) * 0.85).clamp(0.45, 1.65)
             } else {
                 1.0
@@ -410,10 +670,11 @@ impl CalibrationSession {
 
         let desc = if description.trim().is_empty() {
             format!(
-                "Follow-the-dot ({}, {:.0}% lock, {:.0}% zone consistency).",
+                "{} ({:.0}% lock, {:.0}% zone consistency, {:.1}s valid).",
                 self.params.path.label(),
                 self.lock_accuracy_pct(),
-                zone_consistency_pct
+                zone_consistency_pct,
+                self.elapsed_valid_secs
             )
         } else {
             description.trim().to_string()
@@ -448,13 +709,21 @@ impl CalibrationSession {
     }
 }
 
-fn eval_path_pos(path: CalibrationPath, u: f32) -> (f32, f32) {
+fn eval_path_pos(
+    path: CalibrationPath,
+    u: f32,
+    custom: Option<&CustomCalibrationPath>,
+) -> (f32, f32) {
     let u = u.rem_euclid(1.0);
     let tau = std::f32::consts::TAU;
     match path {
-        CalibrationPath::OrbitalLoop => {
+        CalibrationPath::FullSuite | CalibrationPath::OrbitalLoop => {
             let a = u * tau - std::f32::consts::FRAC_PI_2;
             (0.64 * a.cos(), 0.64 * a.sin())
+        }
+        CalibrationPath::PointToPointSnap => {
+            let idx = ((u * SNAP_POINTS.len() as f32).floor() as usize).min(SNAP_POINTS.len() - 1);
+            SNAP_POINTS[idx]
         }
         CalibrationPath::SpeedRamp => {
             let mod_u = u + 0.055 * (u * 4.0 * tau).sin() / tau;
@@ -477,6 +746,34 @@ fn eval_path_pos(path: CalibrationPath, u: f32) -> (f32, f32) {
             };
             let ang = (COMPASS_ANGLES_DEG[idx] as f32).to_radians();
             (0.76 * tri * ang.cos(), 0.76 * tri * ang.sin())
+        }
+        CalibrationPath::Custom => {
+            if let Some(cp) = custom.filter(|c| c.waypoints.len() >= 2) {
+                let n = cp.waypoints.len();
+                if cp.snap_mode {
+                    let idx = ((u * n as f32).floor() as usize).min(n - 1);
+                    let p = cp.waypoints[idx];
+                    return (p[0].clamp(-0.85, 0.85), p[1].clamp(-0.85, 0.85));
+                }
+                let segs = if cp.loop_path { n } else { n - 1 };
+                let scaled = u * segs as f32;
+                let idx0 = (scaled.floor() as usize) % n;
+                let idx1 = if cp.loop_path {
+                    (idx0 + 1) % n
+                } else {
+                    (idx0 + 1).min(n - 1)
+                };
+                let t = scaled.fract();
+                let a = cp.waypoints[idx0];
+                let b = cp.waypoints[idx1];
+                (
+                    (a[0] + (b[0] - a[0]) * t).clamp(-0.85, 0.85),
+                    (a[1] + (b[1] - a[1]) * t).clamp(-0.85, 0.85),
+                )
+            } else {
+                let a = u * tau;
+                (0.62 * a.cos(), 0.62 * a.sin())
+            }
         }
     }
 }

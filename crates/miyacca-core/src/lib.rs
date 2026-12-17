@@ -1,16 +1,18 @@
 pub mod calibrate;
 pub mod filter;
 pub mod math;
+pub mod motion_style;
 pub mod profile;
 pub mod rawaccel;
 pub mod theme;
 
 pub use calibrate::{
-    ArenaSize, CalibrationParams, CalibrationPath, CalibrationSession, TargetPoint,
-    COMPASS_ANGLES_DEG, COMPASS_LABELS,
+    ArenaSize, CalibrationParams, CalibrationPath, CalibrationSession, CustomCalibrationPath,
+    TargetPoint, TrackingStepOutcome, COMPASS_ANGLES_DEG, COMPASS_LABELS,
 };
 pub use filter::{FractionalAccumulator, MotionProcessor, OneEuroFilter, SpikeClamp};
 pub use math::{CardinalMetrics, PolarGainCurve, Vec2, BINS};
+pub use motion_style::{compose_effective_profile, MotionStyle, StyleAccelMode, StyleCategory};
 pub use profile::{
     AppConfig, AppRule, BackendPreference, DeviceKind, MouseDeviceSpec, SurfaceProfile,
 };
@@ -56,6 +58,7 @@ mod tests {
         for path in CalibrationPath::ALL {
             let params = CalibrationParams {
                 path,
+                custom_path: Some(CustomCalibrationPath::example_zigzag()),
                 ..Default::default()
             };
             let session = CalibrationSession::new(params);
@@ -71,16 +74,16 @@ mod tests {
         let params = CalibrationParams {
             path: CalibrationPath::OrbitalLoop,
             laps: 1,
+            min_duration_secs: 6.0,
             curve_smooth_passes: 1,
             ..Default::default()
         };
         let mut session = CalibrationSession::new(params);
-        for _ in 0..200 {
+        for _ in 0..220 {
             let t = session.current_target();
-            // Simulate vertical axis lagging slightly behind the target velocity.
             let cursor = (t.pos.0 - t.vel.0 * 0.004, t.pos.1 - t.vel.1 * 0.018);
             session.step_tracking(
-                0.02,
+                0.025,
                 Some(cursor),
                 t.vel.0 as f64 * 2.0,
                 t.vel.1 as f64 * 1.2,
@@ -97,28 +100,37 @@ mod tests {
     }
 
     #[test]
-    fn multi_zone_tracking_populates_zone_consistency() {
+    fn false_positive_guard_pauses_when_mouse_is_stationary() {
         let params = CalibrationParams {
-            path: CalibrationPath::MultiZoneGrid,
-            laps: 1,
+            path: CalibrationPath::FullSuite,
+            idle_pause_secs: 1.0,
             ..Default::default()
         };
         let mut session = CalibrationSession::new(params);
-        for _ in 0..250 {
-            let t = session.current_target();
-            let cursor = (t.pos.0 - 0.03, t.pos.1 - 0.02);
-            session.step_tracking(0.025, Some(cursor), 5.0, 5.0);
+        let mut paused = false;
+        for _ in 0..60 {
+            let outcome = session.step_tracking(0.025, Some((0.0, 0.0)), 0.0, 0.0);
+            if outcome == TrackingStepOutcome::PausedFalsePositive {
+                paused = true;
+                break;
+            }
         }
-        let profile = session.finalize("Multi Zone", "", 1600.0, DeviceKind::StandardMouse);
-        assert!(profile.zone_consistency_pct > 50.0 && profile.zone_consistency_pct <= 100.0);
-        assert!(
-            session
-                .zone_sample_counts()
-                .iter()
-                .filter(|&&c| c > 0)
-                .count()
-                >= 5
-        );
+        assert!(paused, "idle mouse must trigger false-positive auto-pause");
+        assert!(session.false_positive_warning.is_some());
+        assert!(session.discarded_false_positives > 0);
+    }
+
+    #[test]
+    fn compose_surface_and_motion_style_layers_cleanly() {
+        let surf = SurfaceProfile::example_wood_grain();
+        let style = MotionStyle::tremor_steady_hand();
+        let combined = compose_effective_profile(Some(&surf), Some(&style));
+        assert!(combined.smoothing_strength > surf.smoothing_strength);
+        assert!(combined.micro_deadzone > surf.micro_deadzone);
+        assert!(combined.name.contains("Tremor"));
+
+        let style_only = compose_effective_profile(None, Some(&style));
+        assert!((style_only.global_gain - style.sensitivity_scale).abs() < 1e-6);
     }
 
     #[test]
@@ -146,16 +158,18 @@ mod tests {
         let mut theme = UiThemePreset::transparent();
         theme.typography.font_size_base = 999.0;
         theme.colors.window_alpha = -5.0;
+        theme.colors.background_image_opacity = 5.0;
         let json = theme.to_pretty_json().unwrap();
         let parsed = UiThemePreset::from_json(&json).unwrap();
         assert_eq!(parsed.mode, ThemeMode::Transparent);
         assert!((parsed.typography.font_size_base - 26.0).abs() < 1e-4);
         assert!((parsed.colors.window_alpha - 0.0).abs() < 1e-4);
+        assert!((parsed.colors.background_image_opacity - 1.0).abs() < 1e-4);
         assert_eq!(parsed.layout.panel_order.len(), PanelId::ALL.len());
     }
 
     #[test]
-    fn bundled_theme_and_profile_presets_are_valid_json() {
+    fn bundled_theme_profile_and_style_presets_are_valid_json() {
         let theme_jsons = [
             include_str!("../../../presets/themes/dark.json"),
             include_str!("../../../presets/themes/light.json"),
@@ -173,6 +187,19 @@ mod tests {
         ];
         for raw in profile_jsons {
             let parsed = SurfaceProfile::from_json(raw).expect("profile preset must deserialize");
+            assert!(!parsed.id.is_empty());
+        }
+
+        let style_jsons = [
+            include_str!("../../../presets/styles/neutral.json"),
+            include_str!("../../../presets/styles/cad_precision.json"),
+            include_str!("../../../presets/styles/tremor_steady_hand.json"),
+            include_str!("../../../presets/styles/ergonomic_wrist_saver.json"),
+            include_str!("../../../presets/styles/fps_velocity_flow.json"),
+            include_str!("../../../presets/styles/illustration_ink.json"),
+        ];
+        for raw in style_jsons {
+            let parsed = MotionStyle::from_json(raw).expect("style preset must deserialize");
             assert!(!parsed.id.is_empty());
         }
     }

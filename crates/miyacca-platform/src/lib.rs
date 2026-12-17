@@ -44,7 +44,7 @@ impl BackendStatus {
                 format!("User-Mode Paused (Anti-Cheat detected: {process})")
             }
             Self::ObserveOnly => "Observe Only (Telemetry & Calibration)".to_string(),
-            Self::Disabled => "Calibration Bypassed (1.0x Normal)".to_string(),
+            Self::Disabled => "Calibration Deactivated (1.0x Normal)".to_string(),
         }
     }
 
@@ -159,9 +159,7 @@ impl BackendManager {
 
     pub fn disable(&mut self) -> Result<(), String> {
         let _ = self.hook.disable();
-        if matches!(self.preference, BackendPreference::RawAccelPreferred)
-            && matches!(self.rawaccel.status(), BackendStatus::RawAccelActive { .. })
-        {
+        if matches!(self.rawaccel.status(), BackendStatus::RawAccelActive { .. }) {
             return self.rawaccel.disable();
         }
         Ok(())

@@ -2,7 +2,8 @@ use crate::style::{panel_frame, Palette};
 use crate::widgets::icons::{icon_pill_button, paint_icon, IconKind, PillStyle};
 use crate::widgets::polar_diff::draw_polar_and_pad;
 use crate::widgets::preset_card::draw_preset_card;
-use eframe::egui::{self, RichText};
+use crate::widgets::style_card::draw_style_card;
+use eframe::egui::{self, Align2, FontId, Pos2, RichText, Sense, Stroke};
 use miyacca_core::{
     diff_summary, AppConfig, BackendPreference, LayoutDirection, MouseDeviceSpec, PanelId,
 };
@@ -10,12 +11,18 @@ use miyacca_platform::BackendStatus;
 
 pub enum DashboardAction {
     None,
-    ToggleEnabled,
+    DeactivateAll,
+    ToggleCalibration,
+    DeactivateCalibration,
+    ToggleStyle,
+    DeactivateStyle,
     SelectProfile(String),
+    SelectStyle(String),
     SelectDevice(Option<String>),
     SetBackendPref(BackendPreference),
     OpenCalibrate,
     OpenProfiles,
+    OpenStyles,
 }
 
 pub struct DashboardContext<'a> {
@@ -49,9 +56,11 @@ pub fn render_dashboard(
         ui.add_space(6.0);
     }
 
+    // Keep the Calibration <-> Styles Bridge full-width if visible so side-by-side connection graph shines.
+    let bridge_visible = visible.contains(&PanelId::QuickPresets);
     let body_panels: Vec<PanelId> = visible
         .into_iter()
-        .filter(|id| *id != PanelId::StatusBar)
+        .filter(|id| *id != PanelId::StatusBar && *id != PanelId::QuickPresets)
         .collect();
 
     match theme.layout.direction {
@@ -97,6 +106,14 @@ pub fn render_dashboard(
         }
     }
 
+    if bridge_visible {
+        ui.add_space(6.0);
+        merge(
+            &mut action,
+            render_panel(ui, PanelId::QuickPresets, ctx, pal),
+        );
+    }
+
     action
 }
 
@@ -108,37 +125,41 @@ fn render_panel(
 ) -> DashboardAction {
     let mut action = DashboardAction::None;
     let theme = &ctx.config.active_theme;
+    let any_active = ctx.config.any_compensation_active();
 
     panel_frame(theme, pal).show(ui, |ui| {
         ui.set_width(ui.available_width());
         match id {
             PanelId::StatusBar => {
                 ui.horizontal_wrapped(|ui| {
-                    let active_fg = if ctx.config.enabled {
-                        pal.accent_main
-                    } else {
-                        pal.accent_warn
-                    };
-                    let active_label = if ctx.config.enabled {
-                        "Active"
-                    } else {
-                        "Bypassed"
-                    };
-                    if icon_pill_button(
+                    if any_active {
+                        if icon_pill_button(
+                            ui,
+                            IconKind::Power,
+                            "Deactivate All",
+                            PillStyle {
+                                active: true,
+                                fg: pal.accent_warn,
+                                fill: pal.accent_warn.gamma_multiply(0.14),
+                                border: pal.accent_warn,
+                                rounding: theme.geometry.corner_radius,
+                            },
+                        )
+                        .on_hover_text("Immediately disables both Surface Calibration and Motion Style, restoring 1.0x Normal OS cursor behavior.")
+                        .clicked()
+                        {
+                            action = DashboardAction::DeactivateAll;
+                        }
+                    } else if icon_pill_button(
                         ui,
                         IconKind::Power,
-                        active_label,
-                        PillStyle {
-                            active: ctx.config.enabled,
-                            fg: active_fg,
-                            fill: pal.bg_panel,
-                            border: active_fg,
-                            rounding: theme.geometry.corner_radius,
-                        },
+                        "Activate Calibration",
+                        PillStyle::tinted(true, pal.accent_main, theme.geometry.corner_radius),
                     )
+                    .on_hover_text("Re-enables the selected Surface Calibration.")
                     .clicked()
                     {
-                        action = DashboardAction::ToggleEnabled;
+                        action = DashboardAction::ToggleCalibration;
                     }
 
                     if icon_pill_button(
@@ -236,9 +257,14 @@ fn render_panel(
                 });
             }
             PanelId::RawVsCalibrated => {
-                let prof = ctx.config.active_profile();
-                let diff = diff_summary(prof);
-                ui.label(RichText::new("Raw vs Calibrated").strong());
+                let effective = ctx.config.effective_profile();
+                let diff = diff_summary(&effective);
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new("Raw vs Effective Output").strong());
+                    ui.small(
+                        RichText::new(format!("({})", effective.name)).color(pal.text_muted),
+                    );
+                });
                 ui.add_space(4.0);
 
                 egui::Grid::new("raw_vs_cal_grid")
@@ -247,63 +273,74 @@ fn render_panel(
                     .show(ui, |ui| {
                         ui.small(RichText::new("Metric").color(pal.text_muted));
                         ui.small(RichText::new("Raw Surface").color(pal.accent_warn));
-                        ui.small(RichText::new("Calibrated Diff").color(pal.accent_main));
+                        ui.small(RichText::new("Effective Diff").color(pal.accent_main));
                         ui.end_row();
 
-                        ui.label("Overall Gain");
-                        ui.monospace("100.0%");
-                        ui.monospace(format_signed_pct(diff.overall_pct));
-                        ui.end_row();
-
-                        ui.label("Y / X Ratio");
-                        ui.monospace("1.00x");
-                        ui.monospace(format_signed_pct(diff.yx_pct));
-                        ui.end_row();
-
-                        ui.label("L / R Asymmetry");
-                        ui.monospace("1.00x");
-                        ui.monospace(format_signed_pct(diff.lr_pct));
-                        ui.end_row();
-
-                        ui.label("U / D Asymmetry");
-                        ui.monospace("1.00x");
-                        ui.monospace(format_signed_pct(diff.ud_pct));
-                        ui.end_row();
-
-                        ui.label("Axis Tilt");
-                        ui.monospace("0.0 deg");
-                        ui.monospace(format!("{:+.1} deg", diff.rotation_deg));
-                        ui.end_row();
-
-                        ui.label("Speed Comp / Snap");
-                        ui.monospace("0% / 0°");
-                        ui.monospace(format!(
-                            "{:+.0}% / {:.1}°",
-                            diff.speed_comp_pct, diff.angle_snap_deg
-                        ));
-                        ui.end_row();
-
-                        ui.label("Zone Consistency");
-                        ui.monospace(format!("Spread {:.1}%", diff.directional_variance_pct));
-                        ui.monospace(format!(
-                            "{:.0}% (DZ {:.2})",
-                            diff.zone_consistency_pct, diff.micro_deadzone
-                        ));
-                        ui.end_row();
-
-                        ui.label("Live Raw Speed");
-                        ui.monospace(format!("{:.0} cnt/s", ctx.raw_speed_cps));
-                        ui.monospace(prof.device_kind.label());
-                        ui.end_row();
+                        hover_row(
+                            ui,
+                            "Overall Gain",
+                            "100.0%",
+                            &format_signed_pct(diff.overall_pct),
+                            "Global sensitivity scale relative to your normal 1.0x reference mousepad. Positive values speed up slow surfaces.",
+                        );
+                        hover_row(
+                            ui,
+                            "Y / X Ratio",
+                            "1.00x",
+                            &format_signed_pct(diff.yx_pct),
+                            "Vertical-to-horizontal compensation. Fixes wood grain or fabric weave that drags vertically more than horizontally.",
+                        );
+                        hover_row(
+                            ui,
+                            "L / R Asymmetry",
+                            "1.00x",
+                            &format_signed_pct(diff.lr_pct),
+                            "Left vs Right directional correction. Balances asymmetric sensor angle or tilted desk posture.",
+                        );
+                        hover_row(
+                            ui,
+                            "U / D Asymmetry",
+                            "1.00x",
+                            &format_signed_pct(diff.ud_pct),
+                            "Up vs Down directional correction. Evens out forward/backward friction differences.",
+                        );
+                        hover_row(
+                            ui,
+                            "Axis Tilt",
+                            "0.0 deg",
+                            &format!("{:+.1} deg", diff.rotation_deg),
+                            "Rotates your movement coordinate space so horizontal hand sweeps move horizontally on screen.",
+                        );
+                        hover_row(
+                            ui,
+                            "Speed Comp / Snap",
+                            "0% / 0 deg",
+                            &format!("{:+.0}% / {:.1} deg", diff.speed_comp_pct, diff.angle_snap_deg),
+                            "Speed Comp restores counts lost on fast flicks; Angle Snap gently aligns near-cardinal lines when enabled by a Style.",
+                        );
+                        hover_row(
+                            ui,
+                            "Zone Consistency",
+                            &format!("Spread {:.1}%", diff.directional_variance_pct),
+                            &format!("{:.0}% (DZ {:.2})", diff.zone_consistency_pct, diff.micro_deadzone),
+                            "Zone Consistency measures uniformity across the 3x3 desk grid; Micro-Deadzone suppresses resting sensor shimmer.",
+                        );
+                        hover_row(
+                            ui,
+                            "Live Raw Speed",
+                            &format!("{:.0} cnt/s", ctx.raw_speed_cps),
+                            effective.device_kind.label(),
+                            "Real-time hardware delta velocity read passively from Windows Raw Input (WM_INPUT).",
+                        );
                     });
             }
             PanelId::PolarDiff => {
-                let prof = ctx.config.active_profile();
+                let effective = ctx.config.effective_profile();
                 ui.label(RichText::new("Surface Fingerprint & Live Pad").strong());
                 ui.add_space(4.0);
                 draw_polar_and_pad(
                     ui,
-                    prof,
+                    &effective,
                     pal,
                     ctx.raw_trail,
                     ctx.cal_trail,
@@ -311,34 +348,101 @@ fn render_panel(
                 );
             }
             PanelId::QuickPresets => {
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new("Surface Calibrations").strong());
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ui
-                            .small_button(RichText::new("+ Calibrate New").color(pal.accent_main))
-                            .clicked()
-                        {
-                            action = DashboardAction::OpenCalibrate;
+                // Side-by-side Surface Calibrations <-> Motion Styles Bridge with connecting link graph!
+                let avail = ui.available_width().max(320.0);
+                let link_w = if avail >= 580.0 { 74.0 } else { 36.0 };
+                let side_w = ((avail - link_w - 16.0) * 0.5).max(160.0);
+
+                let active_prof_idx = ctx
+                    .config
+                    .profiles
+                    .iter()
+                    .position(|p| p.id == ctx.config.active_profile_id)
+                    .unwrap_or(0);
+                let active_style_idx = ctx
+                    .config
+                    .styles
+                    .iter()
+                    .position(|s| s.id == ctx.config.active_style_id)
+                    .unwrap_or(0);
+
+                ui.horizontal_top(|ui| {
+                    // Left: Surface Calibrations.
+                    ui.vertical(|ui| {
+                        ui.set_width(side_w);
+                        ui.horizontal_wrapped(|ui| {
+                            ui.label(RichText::new("Surface Calibrations").strong());
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                let lbl = if ctx.config.enabled { "Disable" } else { "Enable" };
+                                let fg = if ctx.config.enabled { pal.accent_warn } else { pal.accent_main };
+                                if ui.small_button(RichText::new(lbl).color(fg)).on_hover_text("Turn off Surface Calibration and revert surface tracking to 1.0x default.").clicked() {
+                                    action = if ctx.config.enabled {
+                                        DashboardAction::DeactivateCalibration
+                                    } else {
+                                        DashboardAction::ToggleCalibration
+                                    };
+                                }
+                                if ui.small_button(RichText::new("+ Calibrate").color(pal.accent_main)).clicked() {
+                                    action = DashboardAction::OpenCalibrate;
+                                }
+                            });
+                        });
+                        ui.add_space(4.0);
+                        for (i, prof) in ctx.config.profiles.iter().enumerate() {
+                            let is_sel = ctx.config.enabled && i == active_prof_idx;
+                            if draw_preset_card(ui, prof, is_sel, theme, pal, side_w).clicked() {
+                                action = DashboardAction::SelectProfile(prof.id.clone());
+                            }
+                            ui.add_space(4.0);
+                        }
+                    });
+
+                    // Center: Link Graph Strip connecting active Calibration -> active Style.
+                    draw_calibration_style_link(
+                        ui,
+                        link_w,
+                        ctx.config.enabled,
+                        ctx.config.style_enabled && ctx.config.active_style().id != "neutral",
+                        ctx.config.active_profile().name.as_str(),
+                        ctx.config.active_style().name.as_str(),
+                        active_prof_idx,
+                        ctx.config.profiles.len(),
+                        active_style_idx,
+                        ctx.config.styles.len(),
+                        pal,
+                    );
+
+                    // Right: Motion Styles (Layer 2).
+                    ui.vertical(|ui| {
+                        ui.set_width(side_w);
+                        ui.horizontal_wrapped(|ui| {
+                            ui.label(RichText::new("Motion Styles").strong());
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                let style_on = ctx.config.style_enabled;
+                                let lbl = if style_on { "Disable" } else { "Enable" };
+                                let fg = if style_on { pal.accent_warn } else { pal.accent_main };
+                                if ui.small_button(RichText::new(lbl).color(fg)).on_hover_text("Turn off Motion Style modifiers and use pure surface calibration only.").clicked() {
+                                    action = if style_on {
+                                        DashboardAction::DeactivateStyle
+                                    } else {
+                                        DashboardAction::ToggleStyle
+                                    };
+                                }
+                                if ui.small_button(RichText::new("+ Build Style").color(pal.accent_main)).clicked() {
+                                    action = DashboardAction::OpenStyles;
+                                }
+                            });
+                        });
+                        ui.add_space(4.0);
+                        for (i, st) in ctx.config.styles.iter().enumerate() {
+                            let is_sel = ctx.config.style_enabled && i == active_style_idx;
+                            if draw_style_card(ui, st, is_sel, theme, pal, side_w).clicked() {
+                                action = DashboardAction::SelectStyle(st.id.clone());
+                            }
+                            ui.add_space(4.0);
                         }
                     });
                 });
-                ui.add_space(4.0);
-
-                let avail = ui.available_width().max(240.0);
-                let cols = if avail >= 520.0 { 2 } else { 1 };
-                let card_w = ((avail - (cols as f32 - 1.0) * 8.0) / cols as f32).max(200.0);
-
-                for chunk in ctx.config.profiles.chunks(cols) {
-                    ui.horizontal_top(|ui| {
-                        for prof in chunk {
-                            let active = prof.id == ctx.config.active_profile_id;
-                            if draw_preset_card(ui, prof, active, theme, pal, card_w).clicked() {
-                                action = DashboardAction::SelectProfile(prof.id.clone());
-                            }
-                        }
-                    });
-                    ui.add_space(4.0);
-                }
             }
             PanelId::AppRulesSummary => {
                 ui.horizontal(|ui| {
@@ -370,6 +474,114 @@ fn render_panel(
     });
 
     action
+}
+
+#[allow(clippy::too_many_arguments)]
+fn draw_calibration_style_link(
+    ui: &mut egui::Ui,
+    width: f32,
+    cal_on: bool,
+    style_on: bool,
+    cal_name: &str,
+    style_name: &str,
+    cal_idx: usize,
+    cal_len: usize,
+    style_idx: usize,
+    style_len: usize,
+    pal: &Palette,
+) {
+    let max_rows = cal_len.max(style_len).max(2);
+    let h = (max_rows as f32 * 76.0).clamp(160.0, 380.0);
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(width, h), Sense::hover());
+    let painter = ui.painter_at(rect);
+
+    let y_left = rect.top() + 56.0 + (cal_idx as f32 * 74.0).min(h - 70.0);
+    let y_right = rect.top() + 56.0 + (style_idx as f32 * 74.0).min(h - 70.0);
+    let p0 = Pos2::new(rect.left() + 4.0, y_left);
+    let p3 = Pos2::new(rect.right() - 4.0, y_right);
+    let mid_x = rect.center().x;
+
+    let linked_color = if cal_on && style_on {
+        pal.accent_main
+    } else if cal_on || style_on {
+        pal.accent_warn
+    } else {
+        pal.border
+    };
+
+    // Draw smooth cubic Bezier connection line showing Surface Calibration -> Motion Style flow.
+    let segs = 24;
+    let mut pts = Vec::with_capacity(segs + 1);
+    for i in 0..=segs {
+        let t = i as f32 / segs as f32;
+        let u = 1.0 - t;
+        let x =
+            u * u * u * p0.x + 3.0 * u * u * t * mid_x + 3.0 * u * t * t * mid_x + t * t * t * p3.x;
+        let y =
+            u * u * u * p0.y + 3.0 * u * u * t * p0.y + 3.0 * u * t * t * p3.y + t * t * t * p3.y;
+        pts.push(Pos2::new(x, y));
+    }
+
+    if cal_on && style_on {
+        painter.add(egui::Shape::line(pts, Stroke::new(2.2_f32, linked_color)));
+    } else {
+        for pair in pts.chunks(2) {
+            if pair.len() == 2 {
+                painter.line_segment([pair[0], pair[1]], Stroke::new(1.5_f32, linked_color));
+            }
+        }
+    }
+
+    painter.circle_filled(
+        p0,
+        4.5_f32,
+        if cal_on {
+            pal.accent_main
+        } else {
+            pal.text_muted
+        },
+    );
+    painter.circle_filled(
+        p3,
+        4.5_f32,
+        if style_on {
+            pal.accent_main
+        } else {
+            pal.text_muted
+        },
+    );
+
+    let badge_y = (y_left + y_right) * 0.5 - 12.0;
+    painter.text(
+        Pos2::new(rect.center().x, badge_y),
+        Align2::CENTER_CENTER,
+        if cal_on && style_on {
+            "LINKED"
+        } else if cal_on {
+            "CAL ONLY"
+        } else if style_on {
+            "STYLE ONLY"
+        } else {
+            "1:1 RAW"
+        },
+        FontId::monospace(9.0),
+        linked_color,
+    );
+
+    resp.on_hover_text(format!(
+        "Pipeline Link:\nLayer 1 (Surface): {} [{}]\nLayer 2 (Style): {} [{}]\n\nSurface Calibration fixes hardware/desk distortion first; Motion Style layers ergonomic/accessibility behavior on top.",
+        cal_name,
+        if cal_on { "ON" } else { "OFF" },
+        style_name,
+        if style_on { "ON" } else { "OFF" }
+    ));
+}
+
+fn hover_row(ui: &mut egui::Ui, label: &str, raw_val: &str, cal_val: &str, help: &str) {
+    ui.label(label).on_hover_text(help);
+    ui.monospace(raw_val).on_hover_text(help);
+    ui.monospace(cal_val).on_hover_text(help);
+    ui.end_row();
 }
 
 fn format_signed_pct(pct: f64) -> String {

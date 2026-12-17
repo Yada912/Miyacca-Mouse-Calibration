@@ -49,7 +49,13 @@ impl RawAccelBackend {
         }
         let mut candidates = vec![PathBuf::from(r"C:\Program Files\RawAccel\writer.exe")];
         if let Ok(local) = std::env::var("LOCALAPPDATA") {
-            candidates.push(PathBuf::from(local).join("RawAccel").join("writer.exe"));
+            candidates.push(PathBuf::from(&local).join("RawAccel").join("writer.exe"));
+            candidates.push(
+                PathBuf::from(local)
+                    .join("RawAccel")
+                    .join("RawAccel")
+                    .join("writer.exe"),
+            );
         }
         if let Ok(exe) = std::env::current_exe() {
             if let Some(dir) = exe.parent() {

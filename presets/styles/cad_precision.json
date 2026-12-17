@@ -1,0 +1,17 @@
+{
+  "id": "cad-precision",
+  "name": "CAD & Pixel Precision",
+  "category": "Precision",
+  "description": "Steadies slow micro-adjustments with subtle 1.5 deg axis snap and reduced low-speed jitter.",
+  "citation_note": "Adaptive low-speed filtering (Casiez et al., CHI 2012) + ISO 9241-411.",
+  "sensitivity_scale": 0.85,
+  "yx_bias": 1.0,
+  "smoothing_add": 0.22,
+  "deadzone_add": 0.15,
+  "angle_snap_add_deg": 1.5,
+  "accel_mode": "None",
+  "accel_strength": 0.0,
+  "accel_cap": 1.0,
+  "velocity_midpoint": 6.0,
+  "custom_curve_points": [[0.0, 0.85], [6.0, 0.95], [16.0, 1.05]]
+}

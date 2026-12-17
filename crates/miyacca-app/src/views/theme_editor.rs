@@ -24,7 +24,11 @@ pub fn render_theme_editor(
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new("App Styling").strong());
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.button("Export Style JSON").clicked() {
+                if ui
+                    .button("Export Style JSON")
+                    .on_hover_text("Save your entire UI colors, typography, background image, and layout as a JSON preset.")
+                    .clicked()
+                {
                     if let Some(path) = rfd::FileDialog::new()
                         .set_file_name("miyacca_theme.json")
                         .add_filter("JSON", &["json"])
@@ -39,7 +43,11 @@ pub fn render_theme_editor(
                         }
                     }
                 }
-                if ui.button("Import Style JSON").clicked() {
+                if ui
+                    .button("Import Style JSON")
+                    .on_hover_text("Load an App Styling JSON theme preset.")
+                    .clicked()
+                {
                     if let Some(path) = rfd::FileDialog::new()
                         .add_filter("JSON", &["json"])
                         .pick_file()
@@ -64,12 +72,12 @@ pub fn render_theme_editor(
         ui.add_space(6.0);
         ui.horizontal_wrapped(|ui| {
             ui.small("Appearance Mode:");
-            for (mode, lbl) in [
-                (ThemeMode::Dark, "Dark"),
-                (ThemeMode::Light, "Light"),
-                (ThemeMode::Transparent, "Transparent"),
+            for (mode, lbl, tip) in [
+                (ThemeMode::Dark, "Dark", "Low-glare matte charcoal monochrome palette."),
+                (ThemeMode::Light, "Light", "Clean bright monochrome daylight theme."),
+                (ThemeMode::Transparent, "Transparent", "Translucent acrylic-like overlay window over desktop content."),
             ] {
-                if ui.selectable_label(theme.mode == mode, lbl).clicked() {
+                if ui.selectable_label(theme.mode == mode, lbl).on_hover_text(tip).clicked() {
                     *theme = UiThemePreset::for_mode(mode);
                     changed = true;
                 }
@@ -80,32 +88,38 @@ pub fn render_theme_editor(
         ui.columns(2, |cols| {
             cols[0].vertical(|ui| {
                 ui.label(RichText::new("Colors, Background & Transparency").strong());
-                changed |= color_edit_hex(ui, "Background Primary", &mut theme.colors.bg_primary);
-                changed |= color_edit_hex(ui, "Surface Card", &mut theme.colors.bg_surface);
-                changed |= color_edit_hex(ui, "Inner Panel", &mut theme.colors.bg_panel);
-                changed |= color_edit_hex(ui, "Border", &mut theme.colors.border);
-                changed |= color_edit_hex(ui, "Text Primary", &mut theme.colors.text_primary);
-                changed |= color_edit_hex(ui, "Text Muted", &mut theme.colors.text_muted);
-                changed |= color_edit_hex(ui, "Main Accent", &mut theme.colors.accent_main);
-                changed |= color_edit_hex(ui, "Warning Accent", &mut theme.colors.accent_warn);
+                changed |= color_edit_hex(ui, "Background Primary", &mut theme.colors.bg_primary, "Outer viewport background color.");
+                changed |= color_edit_hex(ui, "Surface Card", &mut theme.colors.bg_surface, "Card and container background color.");
+                changed |= color_edit_hex(ui, "Inner Panel", &mut theme.colors.bg_panel, "Button, arena, and recessed panel background color.");
+                changed |= color_edit_hex(ui, "Border", &mut theme.colors.border, "Hairline borders separating cards and panels.");
+                changed |= color_edit_hex(ui, "Text Primary", &mut theme.colors.text_primary, "Primary readable foreground text color.");
+                changed |= color_edit_hex(ui, "Text Muted", &mut theme.colors.text_muted, "Secondary helper captions and subtle axis labels.");
+                changed |= color_edit_hex(ui, "Main Accent", &mut theme.colors.accent_main, "Primary accent highlighting active profiles, net calibrated curve & actions.");
+                changed |= color_edit_hex(ui, "Warning Accent", &mut theme.colors.accent_warn, "Warning accent highlighting raw surface drag, pauses & Kill-Switch states.");
 
                 changed |= ui
                     .add(
                         egui::Slider::new(&mut theme.colors.window_alpha, 0.0..=1.0)
                             .text("Window Alpha"),
                     )
+                    .on_hover_text("Controls outer viewport opacity (especially noticeable in Transparent mode or behind background images).")
                     .changed();
                 changed |= ui
                     .add(
                         egui::Slider::new(&mut theme.colors.panel_alpha, 0.2..=1.0)
                             .text("Panel Alpha"),
                     )
+                    .on_hover_text("Controls card and inner panel translucency over custom backgrounds.")
                     .changed();
 
                 ui.add_space(6.0);
                 ui.label(RichText::new("Background Image").strong());
                 ui.horizontal_wrapped(|ui| {
-                    if ui.button("Choose Image").clicked() {
+                    if ui
+                        .button("Choose Image")
+                        .on_hover_text("Pick a PNG, JPG, or WEBP background image rendered cleanly behind translucent panels.")
+                        .clicked()
+                    {
                         if let Some(p) = rfd::FileDialog::new()
                             .add_filter("Images", &["png", "jpg", "jpeg", "webp"])
                             .pick_file()
@@ -115,7 +129,10 @@ pub fn render_theme_editor(
                         }
                     }
                     if theme.colors.background_image_path.is_some()
-                        && ui.button("Clear Image").clicked()
+                        && ui
+                            .button("Clear Image")
+                            .on_hover_text("Remove background image and return to solid or transparent backdrop.")
+                            .clicked()
                     {
                         theme.colors.background_image_path = None;
                         changed = true;
@@ -131,6 +148,7 @@ pub fn render_theme_editor(
                             )
                             .text("Background Opacity"),
                         )
+                        .on_hover_text("Opacity of the custom background image relative to window transparency.")
                         .changed();
                 }
 
@@ -160,24 +178,28 @@ pub fn render_theme_editor(
                         egui::Slider::new(&mut theme.typography.font_size_base, 10.0..=22.0)
                             .text("Base Font"),
                     )
+                    .on_hover_text("Standard body & button font size in points.")
                     .changed();
                 changed |= ui
                     .add(
                         egui::Slider::new(&mut theme.typography.font_size_heading, 13.0..=28.0)
                             .text("Heading Font"),
                     )
+                    .on_hover_text("Header & section title font size in points.")
                     .changed();
                 changed |= ui
                     .add(
                         egui::Slider::new(&mut theme.typography.font_size_small, 9.0..=18.0)
                             .text("Small Font"),
                     )
+                    .on_hover_text("Helper labels, captions & footer text size.")
                     .changed();
                 changed |= ui
                     .add(
                         egui::Slider::new(&mut theme.typography.font_size_mono, 10.0..=20.0)
                             .text("Mono Font"),
                     )
+                    .on_hover_text("Monospace numeric metric readouts, equations & keycaps.")
                     .changed();
             });
 
@@ -186,6 +208,7 @@ pub fn render_theme_editor(
                 let mut radius_f = theme.geometry.corner_radius as u32;
                 if ui
                     .add(egui::Slider::new(&mut radius_f, 0..=24).text("Corner Radius"))
+                    .on_hover_text("Rounding radius in pixels for cards, pills, and panels.")
                     .changed()
                 {
                     theme.geometry.corner_radius = radius_f as u8;
@@ -194,6 +217,7 @@ pub fn render_theme_editor(
                 let mut pad_f = theme.geometry.panel_padding as i32;
                 if ui
                     .add(egui::Slider::new(&mut pad_f, 4..=24).text("Panel Padding"))
+                    .on_hover_text("Internal breathing margin inside panel containers.")
                     .changed()
                 {
                     theme.geometry.panel_padding = pad_f as i8;
@@ -204,18 +228,22 @@ pub fn render_theme_editor(
                         egui::Slider::new(&mut theme.geometry.item_spacing, 3.0..=20.0)
                             .text("Spacing"),
                     )
+                    .on_hover_text("Gap between widgets inside rows and vertical stacks.")
                     .changed();
                 changed |= ui
                     .add(
                         egui::Slider::new(&mut theme.geometry.border_width, 0.0..=3.0)
                             .text("Border Width"),
                     )
+                    .on_hover_text("Thickness of card and button outlines (0.0 for borderless flat look).")
                     .changed();
                 changed |= ui
                     .checkbox(&mut theme.geometry.window_decorations, "Native Titlebar")
+                    .on_hover_text("Toggle Windows window frame (drag anywhere on the nav bar when unchecked).")
                     .changed();
                 changed |= ui
                     .checkbox(&mut theme.layout.show_captions, "Show Captions & Legends")
+                    .on_hover_text("Show or hide metric captions and polar graph legends for ultra-minimal mode.")
                     .changed();
 
                 ui.horizontal(|ui| {

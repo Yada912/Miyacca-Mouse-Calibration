@@ -36,6 +36,18 @@ Miyacca Mouse Calibration separates **Layer 1 (Surface Compensation)** from **La
 
 ---
 
+## 3b. Savitzky-Golay Derivatives & Corrective Submovements
+
+> **Savitzky, A., & Golay, M. J. E. (1964).** *Smoothing and Differentiation of Data by Simplified Least Squares Procedures.* Analytical Chemistry, 36(8), 1627–1639.  
+> DOI: [10.1021/ac60214a047](https://doi.org/10.1021/ac60214a047)
+>
+> **Meyer, D. E., Abrams, R. A., Kornblum, S., Wright, C. E., & Smith, J. E. K. (1988).** *Optimality in human motor performance: Ideal control of rapid aimed movements.* Psychological Review, 95(3), 340–370.  
+> DOI: [10.1037/0033-295X.95.3.340](https://doi.org/10.1037/0033-295X.95.3.340)
+
+- **How Miyacca uses it:** [`crates/miyacca-core/src/kinematics.rs`](../crates/miyacca-core/src/kinematics.rs) evaluates exact 7-point cubic Savitzky-Golay position, velocity, acceleration, and jerk derivatives (backed by a 2-state constant-velocity Kalman filter during warmup) to distinguish genuine corrective submovements from raw frame chatter, while [`crates/miyacca-core/src/micro_drift.rs`](../crates/miyacca-core/src/micro_drift.rs) optionally monitors everyday strokes via read-only `WM_INPUT` for small runtime-only micro-drift nudges without mutating saved profiles.
+
+---
+
 ## 4. Assistive Tremor Filtering & Motor Accessibility
 
 > **Wobbrock, J. O., & Gajos, K. Z. (2008).** *Goal crossing with mice and trackballs for people with motor impairments: Performance, submovements, and design directions.* ACM Transactions on Accessible Computing (TACCESS), 1(1), Article 4.  

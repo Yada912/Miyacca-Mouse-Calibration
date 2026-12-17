@@ -11,8 +11,8 @@ use crate::views::theme_editor::{render_theme_editor, ThemeEditorState};
 use crate::widgets::icons::{icon_pill_button, paint_icon, IconKind, PillStyle};
 use eframe::egui::{self, Key, RichText, ViewportCommand};
 use miyacca_core::{
-    AppConfig, ArenaSize, CalibrationPath, MotionProcessor, MouseDeviceSpec, SurfaceProfile,
-    ThemeMode, TrackingStepOutcome, UiThemePreset,
+    AppConfig, ArenaSize, CalibrationPath, MicroDriftOffset, MotionProcessor, MouseDeviceSpec,
+    PassiveMicroDriftTracker, SurfaceProfile, ThemeMode, TrackingStepOutcome, UiThemePreset,
 };
 use miyacca_platform::{
     active_app::current_foreground_app, devices::enumerate_mice,
@@ -73,6 +73,8 @@ pub struct MiyaccaApp {
     system_fonts: Vec<(String, PathBuf)>,
     font_mgr: FontManager,
     bg_cache: BgImageCache,
+    micro_drift: PassiveMicroDriftTracker,
+    last_drift_push: Instant,
 }
 
 impl MiyaccaApp {
@@ -150,11 +152,25 @@ impl MiyaccaApp {
             system_fonts,
             font_mgr,
             bg_cache,
+            micro_drift: PassiveMicroDriftTracker::new(),
+            last_drift_push: Instant::now() - Duration::from_secs(2),
         }
     }
 
-    fn apply_active_profile(&mut self) {
-        let effective = self.config.effective_profile();
+    fn runtime_effective_profile(&self) -> SurfaceProfile {
+        let base = self.config.effective_profile();
+        if self.config.passive_micro_drift_enabled
+            && !self.cal_state.recording
+            && self.config.any_compensation_active()
+        {
+            self.micro_drift.offset().apply_ephemeral(&base)
+        } else {
+            base
+        }
+    }
+
+    fn apply_runtime_profile(&mut self, persist_config: bool) {
+        let effective = self.runtime_effective_profile();
         let active_any = self.config.any_compensation_active() && !self.cal_state.recording;
         self.preview_processor.set_profile(if active_any {
             effective.clone()
@@ -174,24 +190,44 @@ impl MiyaccaApp {
         } else {
             self.last_error = None;
         }
-        save_config(&self.config);
+        if persist_config {
+            save_config(&self.config);
+        }
+    }
+
+    fn apply_active_profile(&mut self) {
+        self.apply_runtime_profile(true);
     }
 
     fn deactivate_all(&mut self) {
         self.config.enabled = false;
         self.config.style_enabled = false;
         self.cal_state.recording = false;
+        self.micro_drift.reset();
         self.apply_active_profile();
     }
 
     fn poll_raw_input(&mut self) {
         let mut got_any = false;
+        let mut drift_changed = false;
         self.frame_raw_dx = 0.0;
         self.frame_raw_dy = 0.0;
+        let observe_drift = self.config.passive_micro_drift_enabled
+            && !self.cal_state.recording
+            && self.config.any_compensation_active();
+
         while let Ok(sample) = self.raw_rx.try_recv() {
             got_any = true;
             self.frame_raw_dx += sample.dx as f64;
             self.frame_raw_dy += sample.dy as f64;
+
+            if observe_drift
+                && self
+                    .micro_drift
+                    .observe(sample.dx as f64, sample.dy as f64, sample.dt_ms)
+            {
+                drift_changed = true;
+            }
 
             let mag = ((sample.dx * sample.dx + sample.dy * sample.dy) as f64).sqrt();
             let inst_cps = mag / (sample.dt_ms.max(0.5) / 1000.0);
@@ -212,6 +248,10 @@ impl MiyaccaApp {
         }
         if !got_any {
             self.raw_speed_cps *= 0.92;
+        }
+        if drift_changed && self.last_drift_push.elapsed() >= Duration::from_millis(1200) {
+            self.last_drift_push = Instant::now();
+            self.apply_runtime_profile(false);
         }
     }
 
@@ -509,13 +549,24 @@ impl eframe::App for MiyaccaApp {
                         } else {
                             format!("App: {}", self.active_app_label)
                         };
-                        ui.small(RichText::new(app_txt).color(pal.accent_main));
+                        ui.small(RichText::new(app_txt).color(pal.accent_main))
+                            .on_hover_text("Currently focused Windows application (used by Per-App Auto-Switch rules).");
                         ui.small(
                             RichText::new(format!("·  Raw: {:.0} cps", self.raw_speed_cps))
                                 .color(pal.text_muted),
-                        );
+                        )
+                        .on_hover_text("Live hardware sensor velocity read passively from Windows Raw Input (counts/sec).");
+                        if self.config.passive_micro_drift_enabled {
+                            let drift_off: MicroDriftOffset = self.micro_drift.offset();
+                            ui.small(
+                                RichText::new(format!("·  Drift: {}", drift_off.summary()))
+                                    .color(pal.accent_main),
+                            )
+                            .on_hover_text("Passive Continuous Micro-Drift Check: subtle runtime-only nudges applied live without changing saved profiles.");
+                        }
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            ui.small(RichText::new("v1.0.1").color(pal.text_muted));
+                            ui.small(RichText::new("v1.0.2").color(pal.text_muted))
+                                .on_hover_text("Miyacca Mouse Calibration release build.");
                             ui.small(RichText::new("·").color(pal.text_muted));
                             ui.small(
                                 RichText::new("Kill-Switch: Ctrl+Alt+Esc").color(pal.text_primary),
@@ -545,16 +596,17 @@ impl eframe::App for MiyaccaApp {
                                 .heading(),
                         );
                         ui.add_space(10.0);
-                        for (tab, icon, label) in [
-                            (Tab::Dashboard, IconKind::Radar, "Dashboard"),
-                            (Tab::Calibrate, IconKind::Target, "Calibrate"),
+                        for (tab, icon, label, tip) in [
+                            (Tab::Dashboard, IconKind::Radar, "Dashboard", "Overview of surface fingerprint, active profile, Motion Style link, and backend controls."),
+                            (Tab::Calibrate, IconKind::Target, "Calibrate", "User-paced Follow-the-Dot calibration arena with 3-2-1 countdown & Savitzky-Golay kinematics."),
                             (
                                 Tab::ProfilesAndStyles,
                                 IconKind::Layers,
                                 "Profiles & Styles",
+                                "Manage saved Surface Calibrations, Per-App Auto-Switch Rules, and Layer 2 Motion Styles.",
                             ),
-                            (Tab::AppStyling, IconKind::Sliders, "App Styling"),
-                            (Tab::About, IconKind::Info, "About"),
+                            (Tab::AppStyling, IconKind::Sliders, "App Styling", "Customize colors, transparency, background image, custom fonts, and panel layout."),
+                            (Tab::About, IconKind::Info, "About", "Full README covering methods, Savitzky-Golay/Kalman math, peer-reviewed research, and limitations."),
                         ] {
                             let is_sel = self.active_tab == tab;
                             let fg = if is_sel {
@@ -571,6 +623,7 @@ impl eframe::App for MiyaccaApp {
                                 paint_icon(ui.painter(), irec.center(), 14.0, icon, fg);
                                 if ui
                                     .selectable_label(is_sel, RichText::new(label).color(fg))
+                                    .on_hover_text(tip)
                                     .clicked()
                                 {
                                     self.active_tab = tab;
@@ -584,7 +637,11 @@ impl eframe::App for MiyaccaApp {
                         }
 
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            if ui.small_button("Hide to Tray").clicked() {
+                            if ui
+                                .small_button("Hide to Tray")
+                                .on_hover_text("Minimize Miyacca to the Windows system tray while keeping calibration active.")
+                                .clicked()
+                            {
                                 self.window_visible = false;
                                 ctx.send_viewport_cmd(ViewportCommand::Visible(false));
                             }
@@ -595,6 +652,11 @@ impl eframe::App for MiyaccaApp {
                                 pal.accent_main
                             };
                             let a_lbl = if any_on { "Deactivate" } else { "Activate" };
+                            let a_tip = if any_on {
+                                "Immediately turn off all Surface Calibration, Motion Style & runtime Micro-Drift (returns to 1.0x Normal)."
+                            } else {
+                                "Enable your selected Surface Calibration (or open Calibrate if none is saved yet)."
+                            };
                             if icon_pill_button(
                                 ui,
                                 IconKind::Power,
@@ -607,6 +669,7 @@ impl eframe::App for MiyaccaApp {
                                     rounding: self.config.active_theme.geometry.corner_radius,
                                 },
                             )
+                            .on_hover_text(a_tip)
                             .clicked()
                             {
                                 if any_on {
@@ -639,8 +702,12 @@ impl eframe::App for MiyaccaApp {
                 let mut render_body = |ui: &mut egui::Ui| match self.active_tab {
                     Tab::Dashboard => {
                         let status = self.backend.status();
+                        let runtime_eff = self.runtime_effective_profile();
+                        let drift_offset = self.micro_drift.offset();
                         let d_ctx = DashboardContext {
                             config: &self.config,
+                            runtime_effective: &runtime_eff,
+                            drift_offset,
                             backend_status: &status,
                             devices: &self.devices,
                             raw_speed_cps: self.raw_speed_cps,
@@ -666,9 +733,22 @@ impl eframe::App for MiyaccaApp {
                                 self.config.style_enabled = false;
                                 self.apply_active_profile();
                             }
+                            DashboardAction::ToggleMicroDrift => {
+                                self.config.passive_micro_drift_enabled =
+                                    !self.config.passive_micro_drift_enabled;
+                                if !self.config.passive_micro_drift_enabled {
+                                    self.micro_drift.reset();
+                                }
+                                self.apply_active_profile();
+                            }
+                            DashboardAction::ResetMicroDrift => {
+                                self.micro_drift.reset();
+                                self.apply_runtime_profile(false);
+                            }
                             DashboardAction::SelectProfile(id) => {
                                 self.config.active_profile_id = id;
                                 self.config.enabled = true;
+                                self.micro_drift.reset();
                                 self.apply_active_profile();
                             }
                             DashboardAction::SelectStyle(id) => {

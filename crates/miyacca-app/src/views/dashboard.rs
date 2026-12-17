@@ -5,7 +5,8 @@ use crate::widgets::preset_card::draw_preset_card;
 use crate::widgets::style_card::draw_style_card;
 use eframe::egui::{self, Align2, FontId, Pos2, RichText, Sense, Stroke};
 use miyacca_core::{
-    diff_summary, AppConfig, BackendPreference, LayoutDirection, MouseDeviceSpec, PanelId,
+    diff_summary, AppConfig, BackendPreference, LayoutDirection, MicroDriftOffset, MouseDeviceSpec,
+    PanelId, SurfaceProfile,
 };
 use miyacca_platform::BackendStatus;
 
@@ -16,6 +17,8 @@ pub enum DashboardAction {
     DeactivateCalibration,
     ToggleStyle,
     DeactivateStyle,
+    ToggleMicroDrift,
+    ResetMicroDrift,
     SelectProfile(String),
     SelectStyle(String),
     SelectDevice(Option<String>),
@@ -27,6 +30,8 @@ pub enum DashboardAction {
 
 pub struct DashboardContext<'a> {
     pub config: &'a AppConfig,
+    pub runtime_effective: &'a SurfaceProfile,
+    pub drift_offset: MicroDriftOffset,
     pub backend_status: &'a BackendStatus,
     pub devices: &'a [MouseDeviceSpec],
     pub raw_speed_cps: f64,
@@ -168,9 +173,47 @@ fn render_panel(
                         "Calibrate / Recalibrate",
                         PillStyle::tinted(true, pal.accent_main, theme.geometry.corner_radius),
                     )
+                    .on_hover_text("Open the user-paced Follow-the-Dot calibration arena to profile your current desk/surface.")
                     .clicked()
                     {
                         action = DashboardAction::OpenCalibrate;
+                    }
+
+                    let drift_on = ctx.config.passive_micro_drift_enabled;
+                    let drift_lbl = if drift_on {
+                        "Micro-Drift: ON"
+                    } else {
+                        "Micro-Drift: OFF"
+                    };
+                    let drift_style = if drift_on {
+                        PillStyle::tinted(true, pal.accent_main, theme.geometry.corner_radius)
+                    } else {
+                        PillStyle::outline(
+                            pal.text_primary,
+                            pal.border,
+                            pal,
+                            theme.geometry.corner_radius,
+                        )
+                    };
+                    if icon_pill_button(ui, IconKind::Radar, drift_lbl, drift_style)
+                        .on_hover_text(
+                            "Passive Continuous Micro-Drift Check: gently nudges Y/X, L/R, U/D & rotation in runtime memory as you move across slightly uneven surfaces. NEVER overwrites your saved profiles on disk.",
+                        )
+                        .clicked()
+                    {
+                        action = DashboardAction::ToggleMicroDrift;
+                    }
+                    if drift_on
+                        && !ctx.drift_offset.is_neutral()
+                        && ui
+                            .small_button(RichText::new("Reset Drift").color(pal.accent_warn))
+                            .on_hover_text(format!(
+                                "Clear live runtime micro-drift offset ({}) back to your exact saved calibration.",
+                                ctx.drift_offset.summary()
+                            ))
+                            .clicked()
+                    {
+                        action = DashboardAction::ResetMicroDrift;
                     }
 
                     ui.add_space(6.0);
@@ -188,19 +231,34 @@ fn render_panel(
                         IconKind::Shield,
                         status_color,
                     );
-                    ui.label(RichText::new(ctx.backend_status.summary()).color(status_color));
+                    ui.label(RichText::new(ctx.backend_status.summary()).color(status_color))
+                        .on_hover_text("Active OS driver/hook status and anti-cheat safety state.");
                 });
 
                 ui.add_space(5.0);
                 ui.horizontal_wrapped(|ui| {
-                    ui.small("Backend:");
-                    for (pref, lbl) in [
-                        (BackendPreference::RawAccelPreferred, "Tier 2 RawAccel"),
-                        (BackendPreference::UserModeFallback, "Tier 1 Fallback"),
-                        (BackendPreference::ObserveOnly, "Observe Only"),
+                    ui.small("Backend:")
+                        .on_hover_text("Selects how calibrated gains are applied on Windows.");
+                    for (pref, lbl, tip) in [
+                        (
+                            BackendPreference::RawAccelPreferred,
+                            "Tier 2 RawAccel",
+                            "Preferred: applies settings through signed kernel driver rawaccel.sys (>=1000ms rate limit, zero input injection).",
+                        ),
+                        (
+                            BackendPreference::UserModeFallback,
+                            "Tier 1 Fallback",
+                            "Applies full 16-bin polar curve via WH_MOUSE_LL hook; automatically pauses whenever anti-cheat processes run.",
+                        ),
+                        (
+                            BackendPreference::ObserveOnly,
+                            "Observe Only",
+                            "Read-only WM_INPUT telemetry preview with zero OS cursor modification.",
+                        ),
                     ] {
                         if ui
                             .selectable_label(ctx.config.backend_preference == pref, lbl)
+                            .on_hover_text(tip)
                             .clicked()
                         {
                             action = DashboardAction::SetBackendPref(pref);
@@ -232,6 +290,7 @@ fn render_panel(
                                     ctx.config.selected_device_id.is_none(),
                                     "All Mice (Default)",
                                 )
+                                .on_hover_text("Apply calibration equally to every connected pointing device.")
                                 .clicked()
                             {
                                 action = DashboardAction::SelectDevice(None);
@@ -239,16 +298,22 @@ fn render_panel(
                             for dev in ctx.devices {
                                 let is_sel = ctx.config.selected_device_id.as_deref()
                                     == Some(dev.id.as_str());
-                                if ui.selectable_label(is_sel, &dev.name).clicked() {
+                                if ui
+                                    .selectable_label(is_sel, &dev.name)
+                                    .on_hover_text(format!("Scope RawAccel device configuration to {} ({}).", dev.name, dev.vid_pid))
+                                    .clicked()
+                                {
                                     action = DashboardAction::SelectDevice(Some(dev.id.clone()));
                                 }
                             }
-                        });
+                        })
+                        .response
+                        .on_hover_text("Choose whether calibration targets all mice or a specific Raw Input hardware ID.");
                 });
             }
             PanelId::RawVsCalibrated => {
-                let effective = ctx.config.effective_profile();
-                let diff = diff_summary(&effective);
+                let effective = ctx.runtime_effective;
+                let diff = diff_summary(effective);
                 ui.horizontal(|ui| {
                     ui.label(RichText::new("Raw vs Effective Output").strong());
                     ui.small(
@@ -325,12 +390,13 @@ fn render_panel(
                     });
             }
             PanelId::PolarDiff => {
-                let effective = ctx.config.effective_profile();
-                ui.label(RichText::new("Surface Fingerprint & Live Pad").strong());
+                let effective = ctx.runtime_effective;
+                ui.label(RichText::new("Surface Fingerprint & Live Pad").strong())
+                    .on_hover_text("Compares uncalibrated physical surface distortion (warning ring) against net calibrated output (accent ring), plus live WM_INPUT vs compensated cursor paths.");
                 ui.add_space(4.0);
                 draw_polar_and_pad(
                     ui,
-                    &effective,
+                    effective,
                     pal,
                     ctx.raw_trail,
                     ctx.cal_trail,
@@ -391,7 +457,11 @@ fn render_panel(
                                         };
                                     }
                                 }
-                                if ui.small_button(RichText::new("+ Calibrate").color(pal.accent_main)).clicked() {
+                                if ui
+                                    .small_button(RichText::new("+ Calibrate").color(pal.accent_main))
+                                    .on_hover_text("Launch the guided calibrator to measure a new surface profile.")
+                                    .clicked()
+                                {
                                     action = DashboardAction::OpenCalibrate;
                                 }
                             });
@@ -450,7 +520,11 @@ fn render_panel(
                                         };
                                     }
                                 }
-                                if ui.small_button(RichText::new("+ Build Style").color(pal.accent_main)).clicked() {
+                                if ui
+                                    .small_button(RichText::new("+ Build Style").color(pal.accent_main))
+                                    .on_hover_text("Open the Layer 2 Style Pipeline Builder to create ergonomic, precision, or acceleration profiles.")
+                                    .clicked()
+                                {
                                     action = DashboardAction::OpenStyles;
                                 }
                             });
@@ -479,9 +553,14 @@ fn render_panel(
             }
             PanelId::AppRulesSummary => {
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("Per-App Auto-Switch Rules").strong());
+                    ui.label(RichText::new("Per-App Auto-Switch Rules").strong())
+                        .on_hover_text("Automatically activate a saved surface profile or theme when a specific .exe window becomes active.");
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ui.small_button("Manage").clicked() {
+                        if ui
+                            .small_button("Manage")
+                            .on_hover_text("Add, edit, or toggle Per-App Auto-Switch rules.")
+                            .clicked()
+                        {
                             action = DashboardAction::OpenProfiles;
                         }
                     });

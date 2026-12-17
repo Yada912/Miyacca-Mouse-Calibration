@@ -69,16 +69,20 @@ pub fn hex_to_color(hex: &str, fallback: Color32, alpha_override: u8) -> Color32
     }
 }
 
-pub fn color_edit_hex(ui: &mut egui::Ui, label: &str, hex_value: &mut String) -> bool {
+pub fn color_edit_hex(ui: &mut egui::Ui, label: &str, hex_value: &mut String, help: &str) -> bool {
     let parsed = parse_hex_rgba(hex_value).unwrap_or([128, 128, 128, 255]);
     let mut c = Color32::from_rgb(parsed[0], parsed[1], parsed[2]);
     let mut changed = false;
     ui.horizontal(|ui| {
-        if ui.color_edit_button_srgba(&mut c).changed() {
+        if ui
+            .color_edit_button_srgba(&mut c)
+            .on_hover_text(help)
+            .changed()
+        {
             *hex_value = format_hex_rgb([c.r(), c.g(), c.b(), 255]);
             changed = true;
         }
-        ui.label(label);
+        ui.label(label).on_hover_text(help);
     });
     changed
 }
@@ -315,6 +319,11 @@ pub fn apply_theme_to_ctx(theme: &UiThemePreset, ctx: &egui::Context) -> Palette
     let s = theme.geometry.item_spacing * density_mult;
     style.spacing.item_spacing = egui::vec2(s, s * 0.85);
     style.spacing.button_padding = egui::vec2(10.0 * density_mult, 5.0 * density_mult);
+
+    // Show hover explanations immediately across the entire app.
+    style.interaction.tooltip_delay = 0.0;
+    style.interaction.show_tooltips_only_when_still = false;
+    style.interaction.tooltip_grace_time = 0.0;
 
     style.text_styles.insert(
         TextStyle::Body,

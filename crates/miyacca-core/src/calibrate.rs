@@ -1,3 +1,4 @@
+use crate::kinematics::{KinematicEstimator, KinematicSample};
 use crate::math::{PolarGainCurve, BINS};
 use crate::profile::{DeviceKind, SurfaceProfile};
 use serde::{Deserialize, Serialize};
@@ -244,6 +245,10 @@ pub struct CalibrationSession {
     chord_max_overshoot: f64,
     chord_had_correction: bool,
     stage_grace_secs: f32,
+    kinematics: KinematicEstimator,
+    pub last_kinematics: KinematicSample,
+    pub submovement_count: usize,
+    pub peak_jerk: f64,
     pub elapsed_valid_secs: f32,
     pub sample_count: usize,
     pub total_frames: usize,
@@ -292,6 +297,10 @@ impl CalibrationSession {
             chord_max_overshoot: 0.0,
             chord_had_correction: false,
             stage_grace_secs: 0.0,
+            kinematics: KinematicEstimator::new(),
+            last_kinematics: KinematicSample::default(),
+            submovement_count: 0,
+            peak_jerk: 0.0,
             elapsed_valid_secs: 0.0,
             sample_count: 0,
             total_frames: 0,
@@ -330,6 +339,7 @@ impl CalibrationSession {
     pub fn start_with_countdown(&mut self) {
         self.clear_warning();
         self.waiting_for_cursor = false;
+        self.kinematics.reset();
         let cd = self.params.countdown_secs.clamp(0.0, 5.0);
         if cd > 0.05 {
             self.phase = CalibrationPhase::Countdown;
@@ -615,7 +625,8 @@ impl CalibrationSession {
             let raw_bin = angle_to_bin(raw_dy.atan2(raw_dx));
             self.bin_raw_mag_sum[raw_bin] += raw_mag;
             self.bin_raw_counts[raw_bin] += 1;
-            if raw_mag < 3.0 {
+            // Distinguish resting/low-speed sensor chatter from smooth intentional slow motion.
+            if raw_mag < 3.0 && self.last_kinematics.speed < 0.12 {
                 self.micro_jitter_frames += 1;
             }
         }
@@ -653,6 +664,13 @@ impl CalibrationSession {
             return;
         };
         push_ring(&mut self.cursor_trail, (cx, cy));
+        let kin = self.kinematics.push(cx as f64, cy as f64, dt as f64);
+        self.last_kinematics = kin;
+        self.peak_jerk = self.peak_jerk.max(kin.jerk_mag);
+        if kin.is_submovement_peak && self.stage_grace_secs <= 0.0 {
+            self.submovement_count += 1;
+            self.chord_had_correction = true;
+        }
 
         let err_x = (target.pos.0 - cx) as f64;
         let err_y = (target.pos.1 - cy) as f64;
@@ -780,6 +798,12 @@ impl CalibrationSession {
         let mut pace_factor = 0.0_f32;
         if let Some((cx, cy)) = cursor_norm {
             push_ring(&mut self.cursor_trail, (cx, cy));
+            let kin = self.kinematics.push(cx as f64, cy as f64, dt as f64);
+            self.last_kinematics = kin;
+            self.peak_jerk = self.peak_jerk.max(kin.jerk_mag);
+            if kin.is_submovement_peak && self.stage_grace_secs <= 0.0 {
+                self.submovement_count += 1;
+            }
             let err_x = (target.pos.0 - cx) as f64;
             let err_y = (target.pos.1 - cy) as f64;
             let dist = (err_x * err_x + err_y * err_y).sqrt();
@@ -888,6 +912,7 @@ impl CalibrationSession {
 
     fn advance_stage_or_lap(&mut self) {
         self.stage_u = 0.0;
+        self.kinematics.reset();
         self.waypoint_idx = 0;
         self.dwell_accum_secs = 0.0;
         self.dwell_progress = 0.0;

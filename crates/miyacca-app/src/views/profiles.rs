@@ -64,6 +64,7 @@ pub fn render_profiles(
                 state.sub_tab == ProfilesSubTab::SurfaceProfiles,
                 "Surface Profiles & App Rules",
             )
+            .on_hover_text("Inspect, edit, import/export calibrated surfaces and set per-app auto-switch rules.")
             .clicked()
         {
             state.sub_tab = ProfilesSubTab::SurfaceProfiles;
@@ -73,6 +74,7 @@ pub fn render_profiles(
                 state.sub_tab == ProfilesSubTab::MotionStyles,
                 "Motion Style Pipeline Builder",
             )
+            .on_hover_text("Build optional Layer 2 ergonomic, tremor-smoothing, CAD, or velocity curves layered above surface calibration.")
             .clicked()
         {
             state.sub_tab = ProfilesSubTab::MotionStyles;
@@ -117,7 +119,11 @@ fn render_surface_and_rules(
             ui.add_space(4.0);
 
             ui.horizontal_wrapped(|ui| {
-                if ui.button("Import Profile JSON").clicked() {
+                if ui
+                    .button("Import Profile JSON")
+                    .on_hover_text("Load a previously exported SurfaceProfile .json file into your saved surfaces list.")
+                    .clicked()
+                {
                     if let Some(path) = rfd::FileDialog::new()
                         .add_filter("JSON", &["json"])
                         .pick_file()
@@ -138,7 +144,12 @@ fn render_surface_and_rules(
                         }
                     }
                 }
-                if config.active_profile().is_some() && ui.button("Export Profile JSON").clicked() {
+                if config.active_profile().is_some()
+                    && ui
+                        .button("Export Profile JSON")
+                        .on_hover_text("Save the active calibrated SurfaceProfile as shareable JSON.")
+                        .clicked()
+                {
                     if let Some(path) = rfd::FileDialog::new()
                         .set_file_name("surface_profile.json")
                         .add_filter("JSON", &["json"])
@@ -152,7 +163,11 @@ fn render_surface_and_rules(
                         }
                     }
                 }
-                if ui.button("Export RawAccel JSON").clicked() {
+                if ui
+                    .button("Export RawAccel JSON")
+                    .on_hover_text("Export the combined effective profile in RawAccel settings.json format.")
+                    .clicked()
+                {
                     if let Some(path) = rfd::FileDialog::new()
                         .set_file_name("settings.json")
                         .add_filter("JSON", &["json"])
@@ -239,12 +254,14 @@ fn render_surface_and_rules(
 
                 if ui
                     .add(egui::Slider::new(&mut prof.global_gain, 0.35..=2.5).text("Global Gain"))
+                    .on_hover_text("Overall sensitivity multiplier scaled evenly across all 360 degrees.")
                     .changed()
                 {
                     *action = ProfilesAction::ProfilesChanged;
                 }
                 if ui
                     .add(egui::Slider::new(&mut prof.rotation_deg, -25.0..=25.0).text("Tilt (deg)"))
+                    .on_hover_text("Coordinate rotation in degrees to compensate slanted desks or diagonal grain.")
                     .changed()
                 {
                     *action = ProfilesAction::ProfilesChanged;
@@ -254,6 +271,7 @@ fn render_surface_and_rules(
                         egui::Slider::new(&mut prof.angle_snap_deg, 0.0..=10.0)
                             .text("Angle Snap (deg)"),
                     )
+                    .on_hover_text("Pulls nearly straight horizontal/vertical hand strokes onto cardinal axes.")
                     .changed()
                 {
                     *action = ProfilesAction::ProfilesChanged;
@@ -263,6 +281,7 @@ fn render_surface_and_rules(
                         egui::Slider::new(&mut prof.speed_compensation, -0.5..=1.0)
                             .text("Speed Comp"),
                     )
+                    .on_hover_text("Restores lost sensor counts during fast swipes on rough/low-contrast surfaces.")
                     .changed()
                 {
                     *action = ProfilesAction::ProfilesChanged;
@@ -272,6 +291,7 @@ fn render_surface_and_rules(
                         egui::Slider::new(&mut prof.smoothing_strength, 0.0..=1.0)
                             .text("Jitter Smooth"),
                     )
+                    .on_hover_text("1-Euro adaptive low-pass strength: suppresses surface noise at rest with low flick lag.")
                     .changed()
                 {
                     *action = ProfilesAction::ProfilesChanged;
@@ -281,12 +301,14 @@ fn render_surface_and_rules(
                         egui::Slider::new(&mut prof.micro_deadzone, 0.0..=2.5)
                             .text("Micro-Deadzone"),
                     )
+                    .on_hover_text("Ignores tiny sub-threshold sensor jitter packets below this count magnitude.")
                     .changed()
                 {
                     *action = ProfilesAction::ProfilesChanged;
                 }
                 if ui
                     .add(egui::Slider::new(&mut prof.spike_clamp, 40.0..=400.0).text("Spike Clamp"))
+                    .on_hover_text("Caps erratic sensor spin-out spikes to this maximum packet count.")
                     .changed()
                 {
                     *action = ProfilesAction::ProfilesChanged;
@@ -294,9 +316,15 @@ fn render_surface_and_rules(
 
                 ui.add_space(4.0);
                 ui.horizontal_wrapped(|ui| {
-                    ui.add(egui::Slider::new(&mut state.yx_trim, 0.7..=1.3).text("Y/X Trim"));
-                    ui.add(egui::Slider::new(&mut state.lr_trim, 0.7..=1.3).text("L/R Trim"));
-                    if ui.small_button("Apply Axis Trim").clicked() {
+                    ui.add(egui::Slider::new(&mut state.yx_trim, 0.7..=1.3).text("Y/X Trim"))
+                        .on_hover_text("Manual vertical-to-horizontal trim factor applied cleanly to the polar curve.");
+                    ui.add(egui::Slider::new(&mut state.lr_trim, 0.7..=1.3).text("L/R Trim"))
+                        .on_hover_text("Manual left-to-right asymmetry trim factor.");
+                    if ui
+                        .small_button("Apply Axis Trim")
+                        .on_hover_text("Multiply the trimmed Y/X and L/R ratios into this profile's polar curve.")
+                        .clicked()
+                    {
                         prof.apply_cardinal_trim(state.yx_trim, state.lr_trim, 1.0);
                         state.yx_trim = 1.0;
                         state.lr_trim = 1.0;
@@ -598,30 +626,35 @@ fn render_style_pipeline(
 
                 if ui
                     .add(egui::Slider::new(&mut st.sensitivity_scale, 0.35..=2.0).text("Base Sens Scale"))
+                    .on_hover_text("Multiplies overall cursor speed cleanly on top of your Surface Calibration.")
                     .changed()
                 {
                     *action = ProfilesAction::ProfilesChanged;
                 }
                 if ui
                     .add(egui::Slider::new(&mut st.yx_bias, 0.7..=1.35).text("Vertical Y/X Bias"))
+                    .on_hover_text("Personal vertical-vs-horizontal preference stacked above the calibrated surface.")
                     .changed()
                 {
                     *action = ProfilesAction::ProfilesChanged;
                 }
                 if ui
                     .add(egui::Slider::new(&mut st.smoothing_add, 0.0..=0.85).text("Extra Jitter/Tremor Smooth"))
+                    .on_hover_text("Adds 1-Euro low-speed damping to quiet involuntary hand tremor or ink wobble.")
                     .changed()
                 {
                     *action = ProfilesAction::ProfilesChanged;
                 }
                 if ui
                     .add(egui::Slider::new(&mut st.deadzone_add, 0.0..=2.0).text("Resting Deadzone (cnt)"))
+                    .on_hover_text("Additional resting threshold to suppress micro-shimmer during steady hold.")
                     .changed()
                 {
                     *action = ProfilesAction::ProfilesChanged;
                 }
                 if ui
                     .add(egui::Slider::new(&mut st.angle_snap_add_deg, 0.0..=8.0).text("Axis Snap (deg)"))
+                    .on_hover_text("Optional cardinal snap bias helpful for CAD drafting or steady horizontal sweeps.")
                     .changed()
                 {
                     *action = ProfilesAction::ProfilesChanged;
@@ -629,18 +662,21 @@ fn render_style_pipeline(
                 if st.accel_mode != StyleAccelMode::None && st.accel_mode != StyleAccelMode::CustomCurve {
                     if ui
                         .add(egui::Slider::new(&mut st.accel_strength, 0.0..=1.0).text("Curve Strength"))
+                        .on_hover_text("Controls how aggressively velocity scales sensitivity along the curve.")
                         .changed()
                     {
                         *action = ProfilesAction::ProfilesChanged;
                     }
                     if ui
                         .add(egui::Slider::new(&mut st.accel_cap, 1.0..=2.5).text("Max Multiplier Cap"))
+                        .on_hover_text("Hard upper ceiling on velocity acceleration so fast flicks stay predictable.")
                         .changed()
                     {
                         *action = ProfilesAction::ProfilesChanged;
                     }
                     if ui
                         .add(egui::Slider::new(&mut st.velocity_midpoint, 1.5..=14.0).text("Velocity Midpoint"))
+                        .on_hover_text("Hand speed threshold (counts/ms) where acceleration transitions through its midpoint.")
                         .changed()
                     {
                         *action = ProfilesAction::ProfilesChanged;

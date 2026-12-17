@@ -153,6 +153,7 @@ pub fn render_calibrate(
                 let lbl = format!("[{}] {}", i + 1, path.label());
                 if ui
                     .selectable_label(state.params.path == *path, lbl)
+                    .on_hover_text(path.cue())
                     .clicked()
                 {
                     state.set_path(*path);
@@ -171,6 +172,7 @@ pub fn render_calibrate(
                         theme.geometry.corner_radius,
                     ),
                 )
+                .on_hover_text("Expand calibration arena across the entire monitor to sample edge & corner zones accurately.")
                 .clicked()
                 {
                     state.editing_custom_path = false;
@@ -327,6 +329,7 @@ pub fn render_calibrate(
                             theme.geometry.corner_radius,
                         ),
                     )
+                    .on_hover_text("Begin with a 3-2-1 countdown (or pause tracking while keeping progress).")
                     .clicked()
                     {
                         if state.recording {
@@ -352,6 +355,7 @@ pub fn render_calibrate(
                             theme.geometry.corner_radius,
                         ),
                     )
+                    .on_hover_text("Clear recorded samples and restart the current path from 0%.")
                     .clicked()
                     {
                         state.reset_session();
@@ -360,15 +364,20 @@ pub fn render_calibrate(
 
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
-                    ui.small("Name:");
-                    ui.text_edit_singleline(&mut state.profile_name);
+                    ui.small("Name:")
+                        .on_hover_text("Saved profile name shown on Dashboard and Profiles tabs.");
+                    ui.text_edit_singleline(&mut state.profile_name)
+                        .on_hover_text("Enter a descriptive surface name (e.g. Pine Desk, Hotel Desk).");
                 });
                 ui.horizontal(|ui| {
-                    ui.small("Notes:");
-                    ui.text_edit_singleline(&mut state.profile_desc);
+                    ui.small("Notes:")
+                        .on_hover_text("Optional notes describing the surface texture or grip.");
+                    ui.text_edit_singleline(&mut state.profile_desc)
+                        .on_hover_text("Leave blank to auto-fill lock quality and zone consistency stats.");
                 });
                 ui.horizontal(|ui| {
-                    ui.small("Mouse:");
+                    ui.small("Mouse:")
+                        .on_hover_text("Hardware form factor classification for metadata.");
                     egui::ComboBox::from_id_salt("cal_device_kind")
                         .selected_text(state.device_kind.label())
                         .show_ui(ui, |ui| {
@@ -376,16 +385,20 @@ pub fn render_calibrate(
                                 let label = kind.label().to_string();
                                 ui.selectable_value(&mut state.device_kind, kind, label);
                             }
-                        });
+                        })
+                        .response
+                        .on_hover_text("Select Standard Mouse, Vertical Mouse, Trackball, or High-Polling Wireless.");
                 });
 
                 ui.separator();
-                ui.label(RichText::new("Calibration Pipeline").strong());
+                ui.label(RichText::new("Calibration Pipeline").strong())
+                    .on_hover_text("Controls closed-loop dot pacing, dwell confirmation, and Savitzky-Golay outlier rejection.");
                 if ui
                     .add(
                         egui::Slider::new(&mut state.params.target_speed, 0.4..=1.8)
                             .text("Base Pace"),
                     )
+                    .on_hover_text("Nominal dot glide speed on continuous paths (dot still waits automatically if you fall behind).")
                     .changed()
                 {
                     state.session.params.target_speed = state.params.target_speed;
@@ -395,37 +408,58 @@ pub fn render_calibrate(
                         egui::Slider::new(&mut state.params.target_lock_threshold_pct, 40.0..=95.0)
                             .text("Lock Threshold %"),
                     )
+                    .on_hover_text("Minimum lock-ring accuracy target to ensure high-confidence calibration.")
                     .changed()
                 {
                     state.session.params.target_lock_threshold_pct =
                         state.params.target_lock_threshold_pct;
                 }
 
-                ui.checkbox(&mut state.show_advanced, "Pacing, Guard & Solver Settings");
+                ui.small(
+                    RichText::new(format!(
+                        "SG Vel: {:.2}  |  Peak Jerk: {:.0}  |  Submovements: {}",
+                        state.session.last_kinematics.speed,
+                        state.session.peak_jerk,
+                        state.session.submovement_count
+                    ))
+                    .color(pal.text_muted),
+                )
+                .on_hover_text(
+                    "Live 7-point Savitzky-Golay + Kalman kinematics:\nSG Vel: smoothed tracking velocity (norm/s).\nPeak Jerk: peak 3rd derivative (indicates snappy acceleration changes).\nSubmovements: detected corrective micro-adjustments during target approach.",
+                );
+
+                ui.checkbox(&mut state.show_advanced, "Pacing, Guard & Solver Settings")
+                    .on_hover_text("Expand fine controls for countdown, dwell time, false-positive guard, and solver smoothing.");
                 if state.show_advanced {
                     ui.add(
                         egui::Slider::new(&mut state.params.countdown_secs, 0.0..=5.0)
                             .text("Countdown (s)"),
-                    );
+                    )
+                    .on_hover_text("3-2-1 prep timer before recording and idle guards start.");
                     ui.add(
                         egui::Slider::new(&mut state.params.dwell_confirm_secs, 0.06..=0.40)
                             .text("Snap Dwell (s)"),
-                    );
+                    )
+                    .on_hover_text("Hold duration inside the lock ring before advancing to the next Point Snap or 8-Way Star target.");
                     ui.add(
                         egui::Slider::new(&mut state.params.lock_radius_norm, 0.08..=0.35)
                             .text("Lock Radius"),
-                    );
+                    )
+                    .on_hover_text("Normalized ring radius around the target dot (larger = more forgiving tether).");
                     ui.add(
                         egui::Slider::new(&mut state.params.idle_pause_secs, 1.0..=6.0)
                             .text("Idle Pause (s)"),
-                    );
+                    )
+                    .on_hover_text("Pauses calibration automatically if the mouse sits motionless for this long.");
                     ui.add(
                         egui::Slider::new(&mut state.params.outlier_reject_sigma, 1.5..=4.0)
                             .text("Outlier Sigma"),
-                    );
+                    )
+                    .on_hover_text("Maximum error multiple before discarding off-target motion as false positives.");
                     let mut smooth_p = state.params.curve_smooth_passes as u32;
                     if ui
                         .add(egui::Slider::new(&mut smooth_p, 0..=3).text("Curve Smooth"))
+                        .on_hover_text("Circular 3-tap smoothing passes across the 16 polar direction bins.")
                         .changed()
                     {
                         state.params.curve_smooth_passes = smooth_p as u8;
@@ -433,11 +467,13 @@ pub fn render_calibrate(
                     ui.checkbox(
                         &mut state.params.enable_drift_correction,
                         "Per-Direction Tilt Correction",
-                    );
+                    )
+                    .on_hover_text("Compensates lateral desk grain slant and cross-track angle bias.");
                     ui.checkbox(
                         &mut state.params.enable_speed_comp,
                         "Velocity Drop-Off Compensation",
-                    );
+                    )
+                    .on_hover_text("Boosts high-speed flick gain if fast strokes under-track relative to slow strokes.");
                     state.session.params = state.params.clone();
                 }
 
@@ -495,6 +531,7 @@ pub fn render_calibrate(
                             state.session.can_finish(),
                             egui::Button::new("Compute Preview"),
                         )
+                        .on_hover_text("Solve directional gains, tilt, speed comp & 3x3 zone consistency from samples collected so far.")
                         .clicked()
                     {
                         state.compute_preview(baseline_counts);
@@ -503,6 +540,7 @@ pub fn render_calibrate(
                     if let Some(prof) = &state.preview_profile {
                         if ui
                             .button(RichText::new("Save & Activate [Enter]").color(pal.accent_main))
+                            .on_hover_text("Save this surface profile to disk, set it active, and return to Dashboard.")
                             .clicked()
                         {
                             let saved =

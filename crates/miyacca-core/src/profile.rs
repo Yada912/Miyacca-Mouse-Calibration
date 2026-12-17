@@ -221,6 +221,8 @@ pub struct AppConfig {
     #[serde(default)]
     pub enabled: bool,
     #[serde(default)]
+    pub passive_micro_drift_enabled: bool,
+    #[serde(default)]
     pub style_enabled: bool,
     #[serde(default)]
     pub active_style_id: String,
@@ -245,6 +247,7 @@ impl Default for AppConfig {
         Self {
             active_profile_id: String::new(),
             enabled: false,
+            passive_micro_drift_enabled: false,
             style_enabled: false,
             active_style_id: String::new(),
             backend_preference: BackendPreference::RawAccelPreferred,

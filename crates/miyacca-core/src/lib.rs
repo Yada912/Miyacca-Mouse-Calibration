@@ -1,6 +1,8 @@
 pub mod calibrate;
 pub mod filter;
+pub mod kinematics;
 pub mod math;
+pub mod micro_drift;
 pub mod motion_style;
 pub mod profile;
 pub mod rawaccel;
@@ -11,7 +13,9 @@ pub use calibrate::{
     CustomCalibrationPath, TargetPoint, TrackingStepOutcome, COMPASS_ANGLES_DEG, COMPASS_LABELS,
 };
 pub use filter::{FractionalAccumulator, MotionProcessor, OneEuroFilter, SpikeClamp};
+pub use kinematics::{KinematicEstimator, KinematicSample};
 pub use math::{CardinalMetrics, PolarGainCurve, Vec2, BINS};
+pub use micro_drift::{MicroDriftOffset, PassiveMicroDriftTracker};
 pub use motion_style::{compose_effective_profile, MotionStyle, StyleAccelMode, StyleCategory};
 pub use profile::{
     AppConfig, AppRule, BackendPreference, DeviceKind, MouseDeviceSpec, SurfaceProfile,
@@ -309,5 +313,63 @@ mod tests {
             let parsed = UiThemePreset::from_json(raw).expect("theme preset must deserialize");
             assert!(!parsed.name.is_empty());
         }
+    }
+
+    #[test]
+    fn savitzky_golay_recovers_exact_polynomial_velocity_accel_and_jerk() {
+        let mut est = KinematicEstimator::new();
+        let dt = 0.02_f64;
+        // x(t) = 2 t^3 + 3 t^2 + 4 t + 1 -> x'(0.06)=4.3816, x''(0.06)=6.72, x'''(0.06)=12.0
+        let mut last = KinematicSample::default();
+        for i in 0..7 {
+            let t = i as f64 * dt;
+            let x = 2.0 * t.powi(3) + 3.0 * t.powi(2) + 4.0 * t + 1.0;
+            last = est.push(x, 0.0, dt);
+        }
+        assert!((last.vel.0 - 4.3816).abs() < 1e-6, "vel {:?}", last.vel);
+        assert!((last.accel.0 - 6.72).abs() < 1e-4, "accel {:?}", last.accel);
+        assert!(
+            (last.jerk_mag - 12.0).abs() < 1e-3,
+            "jerk {}",
+            last.jerk_mag
+        );
+    }
+
+    #[test]
+    fn passive_micro_drift_stays_bounded_and_never_mutates_saved_profile() {
+        let saved = SurfaceProfile::example_wood_grain();
+        let snapshot = saved.clone();
+        let mut tracker = PassiveMicroDriftTracker::new();
+
+        // Feed baseline strokes: horizontal = 100 counts, vertical = 100 counts.
+        for _ in 0..6 {
+            tracker.observe(50.0, 0.0, 10.0);
+            tracker.observe(50.0, 0.0, 10.0);
+            tracker.observe(0.0, 50.0, 120.0);
+            tracker.observe(0.0, 50.0, 10.0);
+            tracker.observe(0.0, 0.0, 120.0);
+        }
+
+        // Now simulate moving to a desk where vertical drags softly -> larger vertical strokes (130 vs 100).
+        for _ in 0..14 {
+            tracker.observe(50.0, 0.0, 120.0);
+            tracker.observe(50.0, 0.0, 10.0);
+            tracker.observe(0.0, 65.0, 120.0);
+            tracker.observe(0.0, 65.0, 10.0);
+            tracker.observe(0.0, 0.0, 120.0);
+        }
+
+        let off = tracker.offset();
+        assert!((0.90..=1.12).contains(&off.yx_mult));
+        assert!((0.92..=1.08).contains(&off.lr_mult));
+        assert!((-4.0..=4.0).contains(&off.rotation_nudge_deg));
+
+        let runtime = off.apply_ephemeral(&saved);
+        // Saved profile remains byte-for-byte untouched!
+        assert_eq!(saved, snapshot);
+        assert_ne!(runtime.name, saved.name);
+
+        tracker.reset();
+        assert!(tracker.offset().is_neutral());
     }
 }

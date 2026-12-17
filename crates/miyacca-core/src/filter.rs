@@ -1,6 +1,6 @@
-use crate::math::Vec2;
+use crate::math::{Vec2, MAX_EFFECTIVE_GAIN, MIN_EFFECTIVE_GAIN};
 use crate::profile::SurfaceProfile;
-use std::f64::consts::TAU;
+use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SpikeClamp {
@@ -88,7 +88,6 @@ impl Default for OneEuroFilter {
 impl OneEuroFilter {
     pub fn from_strength(strength: f64) -> Self {
         let s = strength.clamp(0.0, 1.0);
-        // Stronger smoothing lowers min_cutoff so micro-jitter is attenuated at slow speeds.
         let min_cutoff = 40.0 - s * 34.0;
         let beta = 0.8 - s * 0.65;
         Self {
@@ -219,11 +218,27 @@ impl MotionProcessor {
 
     pub fn process_float(&mut self, dx: f64, dy: f64, dt_ms: f64) -> Vec2 {
         let clamped = self.clamp.apply(Vec2::new(dx, dy));
-        let transformed = self.profile.polar.transform(
-            clamped,
+        let mag = clamped.magnitude();
+        if mag <= self.profile.micro_deadzone {
+            return Vec2::ZERO;
+        }
+
+        let snapped = apply_angle_snap(clamped, self.profile.angle_snap_deg);
+        let mut transformed = self.profile.polar.transform(
+            snapped,
             self.profile.global_gain,
             self.profile.rotation_deg,
         );
+
+        // Velocity-aware compensation for surfaces that drop counts on fast flicks.
+        if self.profile.speed_compensation.abs() > 0.005 {
+            let speed_cps = mag / dt_ms.max(0.5);
+            let vel_norm = (speed_cps / 2.5).clamp(0.0, 4.0);
+            let mult = (1.0 + self.profile.speed_compensation * (vel_norm / (vel_norm + 1.0)))
+                .clamp(MIN_EFFECTIVE_GAIN, MAX_EFFECTIVE_GAIN);
+            transformed = Vec2::new(transformed.x * mult, transformed.y * mult);
+        }
+
         self.filter.filter(transformed, dt_ms)
     }
 
@@ -231,4 +246,23 @@ impl MotionProcessor {
         let v = self.process_float(dx as f64, dy as f64, dt_ms);
         self.accumulator.accumulate(v)
     }
+}
+
+fn apply_angle_snap(v: Vec2, snap_deg: f64) -> Vec2 {
+    let snap_rad = snap_deg.clamp(0.0, 15.0).to_radians();
+    if snap_rad <= 1e-4 {
+        return v;
+    }
+    let mag = v.magnitude();
+    if mag == 0.0 {
+        return v;
+    }
+    let a = v.angle();
+    let targets = [0.0, FRAC_PI_2, PI, -PI, -FRAC_PI_2];
+    for target in targets {
+        if (a - target).abs() <= snap_rad {
+            return Vec2::new(mag * target.cos(), mag * target.sin());
+        }
+    }
+    v
 }

@@ -16,7 +16,7 @@ Token-efficient contributor guide for AI agents and developers working on **Miya
 - `crates/miyacca-core/` — Pure Rust (zero OS/GUI deps):
   - `math.rs`: `Vec2`, 16-bin `PolarGainCurve`, `cardinal_metrics`
   - `filter.rs`: `SpikeClamp`, `OneEuroFilter`, `FractionalAccumulator`, `MotionProcessor`
-  - `calibrate.rs`: `CalibrationSession` (`QuickCircle`, `EightWayCompass`, `BaselineSwipe`)
+  - `calibrate.rs`: `CalibrationSession`, `CalibrationParams`, `CalibrationPath` (`OrbitalLoop`, `EightWayStar`, `MultiZoneGrid`, `SpeedRamp`)
   - `profile.rs`: `DeviceKind`, `SurfaceProfile`, `AppRule`, `AppConfig`
   - `rawaccel.rs`: `project_to_rawaccel`, `diff_summary`
   - `theme.rs`: `UiThemePreset` (Dark/Light/Transparent, colors, fonts, geometry, layout)

@@ -15,7 +15,9 @@ Miyacca is split into three focused crates to keep math pure, Windows integratio
 ```text
 Raw (dx, dy)
   -> SpikeClamp (suppresses single-packet surface skip spikes)
-  -> PolarGainCurve (global rotation + 16-bin periodic gain & angle offset)
+  -> Micro-Deadzone & Angle Snap (removes sensor shimmer & optional axis snap)
+  -> PolarGainCurve (global rotation + 16-bin periodic gain & directional drift offset)
+  -> Velocity Speed Compensation (restores fast-flick drop-off on poor surfaces)
   -> OneEuroFilter (adaptive low-pass: damps micro-jitter at low speed, zero lag on flicks)
   -> FractionalAccumulator (carries sub-pixel remainders across integer packets)
   -> Output (dx', dy')

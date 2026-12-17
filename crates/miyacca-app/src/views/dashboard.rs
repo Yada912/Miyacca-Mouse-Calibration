@@ -1,9 +1,10 @@
 use crate::style::{panel_frame, Palette};
+use crate::widgets::icons::{icon_pill_button, paint_icon, IconKind, PillStyle};
 use crate::widgets::polar_diff::draw_polar_and_pad;
+use crate::widgets::preset_card::draw_preset_card;
 use eframe::egui::{self, RichText};
 use miyacca_core::{
     diff_summary, AppConfig, BackendPreference, LayoutDirection, MouseDeviceSpec, PanelId,
-    ThemeMode,
 };
 use miyacca_platform::BackendStatus;
 
@@ -13,7 +14,6 @@ pub enum DashboardAction {
     SelectProfile(String),
     SelectDevice(Option<String>),
     SetBackendPref(BackendPreference),
-    SwitchThemeMode(ThemeMode),
     OpenCalibrate,
     OpenProfiles,
 }
@@ -44,7 +44,6 @@ pub fn render_dashboard(
         .filter(|id| !theme.layout.hidden_panels.contains(id))
         .collect();
 
-    // Always render StatusBar full-width at top if visible, then arrange remaining panels.
     if visible.contains(&PanelId::StatusBar) {
         merge(&mut action, render_panel(ui, PanelId::StatusBar, ctx, pal));
         ui.add_space(6.0);
@@ -71,8 +70,8 @@ pub fn render_dashboard(
                 .unwrap_or(0.48)
                 .clamp(0.25, 0.75);
             let total_w = ui.available_width();
-            let left_w = (total_w * split - 6.0).max(200.0);
-            let right_w = (total_w * (1.0 - split) - 6.0).max(200.0);
+            let left_w = (total_w * split - 6.0).max(220.0);
+            let right_w = (total_w * (1.0 - split) - 6.0).max(220.0);
 
             let (left_panels, right_panels): (Vec<_>, Vec<_>) = body_panels
                 .into_iter()
@@ -115,28 +114,59 @@ fn render_panel(
         match id {
             PanelId::StatusBar => {
                 ui.horizontal_wrapped(|ui| {
-                    let toggle_label = if ctx.config.enabled {
-                        "ACTIVE"
-                    } else {
-                        "BYPASSED"
-                    };
-                    let toggle_color = if ctx.config.enabled {
+                    let active_fg = if ctx.config.enabled {
                         pal.accent_main
                     } else {
                         pal.accent_warn
                     };
-                    if ui
-                        .button(RichText::new(toggle_label).strong().color(toggle_color))
-                        .clicked()
+                    let active_label = if ctx.config.enabled {
+                        "Active"
+                    } else {
+                        "Bypassed"
+                    };
+                    if icon_pill_button(
+                        ui,
+                        IconKind::Power,
+                        active_label,
+                        PillStyle {
+                            active: ctx.config.enabled,
+                            fg: active_fg,
+                            fill: pal.bg_panel,
+                            border: active_fg,
+                            rounding: theme.geometry.corner_radius,
+                        },
+                    )
+                    .clicked()
                     {
                         action = DashboardAction::ToggleEnabled;
                     }
 
+                    if icon_pill_button(
+                        ui,
+                        IconKind::Target,
+                        "Calibrate / Recalibrate",
+                        PillStyle::tinted(true, pal.accent_main, theme.geometry.corner_radius),
+                    )
+                    .clicked()
+                    {
+                        action = DashboardAction::OpenCalibrate;
+                    }
+
+                    ui.add_space(6.0);
+                    let (s_rect, _) =
+                        ui.allocate_exact_size(egui::vec2(14.0, 14.0), egui::Sense::hover());
                     let status_color = if ctx.backend_status.is_warning() {
                         pal.accent_warn
                     } else {
                         pal.text_muted
                     };
+                    paint_icon(
+                        ui.painter(),
+                        s_rect.center(),
+                        14.0,
+                        IconKind::Shield,
+                        status_color,
+                    );
                     ui.label(RichText::new(ctx.backend_status.summary()).color(status_color));
 
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -150,7 +180,7 @@ fn render_panel(
                     });
                 });
 
-                ui.add_space(4.0);
+                ui.add_space(5.0);
                 ui.horizontal_wrapped(|ui| {
                     ui.small("Backend:");
                     for (pref, lbl) in [
@@ -167,7 +197,15 @@ fn render_panel(
                     }
 
                     ui.add_space(10.0);
-                    ui.small("Mouse:");
+                    let (m_rect, _) =
+                        ui.allocate_exact_size(egui::vec2(14.0, 14.0), egui::Sense::hover());
+                    paint_icon(
+                        ui.painter(),
+                        m_rect.center(),
+                        14.0,
+                        IconKind::Mouse,
+                        pal.text_muted,
+                    );
                     let selected_label = ctx
                         .config
                         .selected_device_id
@@ -232,14 +270,25 @@ fn render_panel(
                         ui.monospace(format_signed_pct(diff.ud_pct));
                         ui.end_row();
 
-                        ui.label("Axis Rotation");
+                        ui.label("Axis Tilt");
                         ui.monospace("0.0 deg");
                         ui.monospace(format!("{:+.1} deg", diff.rotation_deg));
                         ui.end_row();
 
-                        ui.label("Directional Spread");
-                        ui.monospace(format!("{:.1}%", diff.directional_variance_pct));
-                        ui.monospace(format!("Smooth {:.0}%", diff.smoothing_pct));
+                        ui.label("Speed Comp / Snap");
+                        ui.monospace("0% / 0°");
+                        ui.monospace(format!(
+                            "{:+.0}% / {:.1}°",
+                            diff.speed_comp_pct, diff.angle_snap_deg
+                        ));
+                        ui.end_row();
+
+                        ui.label("Zone Consistency");
+                        ui.monospace(format!("Spread {:.1}%", diff.directional_variance_pct));
+                        ui.monospace(format!(
+                            "{:.0}% (DZ {:.2})",
+                            diff.zone_consistency_pct, diff.micro_deadzone
+                        ));
                         ui.end_row();
 
                         ui.label("Live Raw Speed");
@@ -262,36 +311,34 @@ fn render_panel(
                 );
             }
             PanelId::QuickPresets => {
-                ui.label(RichText::new("Surface Presets & Mode").strong());
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new("Surface Calibrations").strong());
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if ui
+                            .small_button(RichText::new("+ Calibrate New").color(pal.accent_main))
+                            .clicked()
+                        {
+                            action = DashboardAction::OpenCalibrate;
+                        }
+                    });
+                });
                 ui.add_space(4.0);
-                ui.horizontal_wrapped(|ui| {
-                    for prof in &ctx.config.profiles {
-                        let active = prof.id == ctx.config.active_profile_id;
-                        if ui.selectable_label(active, &prof.name).clicked() {
-                            action = DashboardAction::SelectProfile(prof.id.clone());
+
+                let avail = ui.available_width().max(240.0);
+                let cols = if avail >= 520.0 { 2 } else { 1 };
+                let card_w = ((avail - (cols as f32 - 1.0) * 8.0) / cols as f32).max(200.0);
+
+                for chunk in ctx.config.profiles.chunks(cols) {
+                    ui.horizontal_top(|ui| {
+                        for prof in chunk {
+                            let active = prof.id == ctx.config.active_profile_id;
+                            if draw_preset_card(ui, prof, active, theme, pal, card_w).clicked() {
+                                action = DashboardAction::SelectProfile(prof.id.clone());
+                            }
                         }
-                    }
-                });
-                ui.add_space(6.0);
-                ui.horizontal_wrapped(|ui| {
-                    if ui
-                        .button(RichText::new("Calibrate New Surface").color(pal.accent_main))
-                        .clicked()
-                    {
-                        action = DashboardAction::OpenCalibrate;
-                    }
-                    ui.add_space(8.0);
-                    ui.small("UI Mode:");
-                    for (mode, label) in [
-                        (ThemeMode::Dark, "Dark"),
-                        (ThemeMode::Light, "Light"),
-                        (ThemeMode::Transparent, "Transparent"),
-                    ] {
-                        if ui.selectable_label(theme.mode == mode, label).clicked() {
-                            action = DashboardAction::SwitchThemeMode(mode);
-                        }
-                    }
-                });
+                    });
+                    ui.add_space(4.0);
+                }
             }
             PanelId::AppRulesSummary => {
                 ui.horizontal(|ui| {

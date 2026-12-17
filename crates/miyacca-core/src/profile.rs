@@ -44,6 +44,10 @@ pub struct MouseDeviceSpec {
     pub polling_hz_hint: u32,
 }
 
+fn default_consistency() -> f64 {
+    100.0
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SurfaceProfile {
     pub id: String,
@@ -58,6 +62,18 @@ pub struct SurfaceProfile {
     pub baseline_counts_per_ref: f64,
     /// Measured raw sensor response per bin relative to 1.0 normal before calibration.
     pub measured_raw_bins: [f64; BINS],
+    #[serde(default)]
+    pub angle_snap_deg: f64,
+    #[serde(default)]
+    pub speed_compensation: f64,
+    #[serde(default)]
+    pub micro_deadzone: f64,
+    #[serde(default = "default_consistency")]
+    pub zone_consistency_pct: f64,
+    #[serde(default)]
+    pub jitter_score: f64,
+    #[serde(default)]
+    pub zone_errors: [f64; 9],
 }
 
 impl SurfaceProfile {
@@ -65,7 +81,9 @@ impl SurfaceProfile {
         Self {
             id: "normal-pad".to_string(),
             name: "Normal Mousepad".to_string(),
-            description: "Neutral 1.0x reference baseline with no surface distortion.".to_string(),
+            description:
+                "Neutral 1.0x reference baseline with uniform tracking across all directions."
+                    .to_string(),
             device_kind: DeviceKind::StandardMouse,
             global_gain: 1.0,
             rotation_deg: 0.0,
@@ -74,11 +92,16 @@ impl SurfaceProfile {
             spike_clamp: 220.0,
             baseline_counts_per_ref: 1600.0,
             measured_raw_bins: [1.0; BINS],
+            angle_snap_deg: 0.0,
+            speed_compensation: 0.0,
+            micro_deadzone: 0.0,
+            zone_consistency_pct: 100.0,
+            jitter_score: 0.0,
+            zone_errors: [0.0; 9],
         }
     }
 
     pub fn example_wood_grain() -> Self {
-        // Simulates wood grain: slower across grain (vertical), slight sensor tilt.
         let mut raw = [1.0; BINS];
         let mut gains = [1.0; BINS];
         for i in 0..BINS {
@@ -90,7 +113,9 @@ impl SurfaceProfile {
         Self {
             id: "wood-grain".to_string(),
             name: "Wood Table (Grain)".to_string(),
-            description: "Compensates cross-grain drag and subtle desk tilt.".to_string(),
+            description:
+                "Evens out cross-grain vertical drag, slight desk tilt, and glossy micro-skips."
+                    .to_string(),
             device_kind: DeviceKind::StandardMouse,
             global_gain: 1.06,
             rotation_deg: -2.5,
@@ -102,6 +127,12 @@ impl SurfaceProfile {
             spike_clamp: 180.0,
             baseline_counts_per_ref: 1600.0,
             measured_raw_bins: raw,
+            angle_snap_deg: 0.0,
+            speed_compensation: 0.08,
+            micro_deadzone: 0.0,
+            zone_consistency_pct: 88.5,
+            jitter_score: 14.0,
+            zone_errors: [4.2, 3.0, 5.1, 2.5, 1.8, 3.2, 4.9, 3.4, 5.6],
         }
     }
 
@@ -117,8 +148,9 @@ impl SurfaceProfile {
         Self {
             id: "rough-fabric".to_string(),
             name: "Rough Fabric / Couch".to_string(),
-            description: "Boosts dropped tracking on uneven weave and adds gentle jitter damping."
-                .to_string(),
+            description:
+                "Boosts dropped tracking on uneven weave, dampens jitter, and restores flick speed."
+                    .to_string(),
             device_kind: DeviceKind::StandardMouse,
             global_gain: 1.15,
             rotation_deg: 1.5,
@@ -130,6 +162,26 @@ impl SurfaceProfile {
             spike_clamp: 150.0,
             baseline_counts_per_ref: 1600.0,
             measured_raw_bins: raw,
+            angle_snap_deg: 0.0,
+            speed_compensation: 0.18,
+            micro_deadzone: 0.35,
+            zone_consistency_pct: 79.0,
+            jitter_score: 28.0,
+            zone_errors: [8.5, 6.2, 9.1, 5.8, 4.4, 6.5, 10.2, 7.8, 9.4],
+        }
+    }
+
+    /// Scales cardinal directional bins proportionally while preserving `[0.2, 5.0]` safety bounds.
+    pub fn apply_cardinal_trim(&mut self, yx_mult: f64, lr_mult: f64, ud_mult: f64) {
+        for (i, g) in self.polar.gains.iter_mut().enumerate() {
+            let theta = PolarGainCurve::bin_angle_rad(i);
+            let sin_w = theta.sin().abs();
+            let left_w = (-theta.cos()).max(0.0);
+            let up_w = (-theta.sin()).max(0.0);
+
+            let factor =
+                1.0 + (yx_mult - 1.0) * sin_w + (lr_mult - 1.0) * left_w + (ud_mult - 1.0) * up_w;
+            *g = (*g * factor).clamp(0.2, 5.0);
         }
     }
 

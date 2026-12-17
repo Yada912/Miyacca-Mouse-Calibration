@@ -21,13 +21,12 @@ Miyacca measures your surface with a **quick animated gesture** and applies comp
 
 - **Tier 2 Kernel Integration (Anti-Cheat Safe):** Integrates with the officially signed **RawAccel** kernel driver (`\\.\rawaccel` + `writer.exe`), applying calibration below Windows pointer acceleration without triggering Vanguard, EAC, or FACEIT. Never uses the blacklisted `Interception` driver.
 - **Tier 1 User-Mode Fallback + Auto-Guard:** Optional `WH_MOUSE_LL` fallback when RawAccel isn't installed—automatically pauses itself whenever an anti-cheat process is detected, and includes a hardcoded **`Ctrl + Alt + Esc`** emergency kill-switch.
-- **Minimal-Text Animated Calibration:**
-  - **Quick Circle** (freehand 3–5 circles, zero tools required)
-  - **8-Way Compass** (guided directional sweeps for left/right & up/down asymmetry)
-  - **Baseline Span** (calibrate overall CPI against a reference width)
-- **Live Raw vs. Calibrated Dashboard:** Side-by-side comparison table, 16-bin polar surface fingerprint radar, and a live raw-vs-calibrated trail pad.
+- **Interactive Follow-the-Dot Calibration (Partial & Full-Screen):**
+  - Follow a live moving target dot across **Orbital Loop**, **8-Way Star**, **Multi-Zone ∞** (3×3 surface zone uniformity), or **Speed Ramp** (slow precision vs. fast flick drop-off) paths.
+  - Full keyboard control so you never leave the path: **`Space`** Start/Pause, **`R`** Restart, **`F`** Partial/Full-Screen toggle, **`1–4`** Switch Path, **`Enter`** Save & Activate, **`Esc`** Exit Full-Screen.
+- **Scientific Surface Fingerprint & Preset Cards:** Labeled polar graph (`0.5x / 1.0x / 1.5x` rings, `+X / +Y / -X / -Y` cardinal readouts, interactive hover bin inspection, and Zone Consistency / Jitter / Speed Comp metrics) plus tactile **Preset Cards** showing each profile's mini fingerprint, name, and description.
 - **Per-App Auto-Switch Rules:** Automatically switch surface profiles (and optional UI themes) when specific apps (`blender.exe`, browsers, editors, etc.) are focused.
-- **Full JSON-Configurable UI:** Monochrome **Dark**, **Light**, and **Transparent** modes with 2 accents (`Main` + `Warning`), plus live JSON import/export for colors, alpha, fonts, padding, corner radius, `Columns`/`Rows` layout, column splits, and panel ordering.
+- **App Styling (Full JSON-Configurable UI):** Dedicated **App Styling** panel for **Dark**, **Light**, and **Transparent** monochrome modes with 2 accents (`Main` + `Warning`), plus live JSON import/export for colors, alpha, fonts, padding, corner radius, `Columns`/`Rows` layout, column splits, and panel ordering.
 - **Extensible Hardware & Backend Architecture:** Designed around `DeviceKind` (`StandardMouse`, `VerticalMouse`, `Trackball`, `HighPollingWireless`, `Custom`) and the `CalibrationBackend` trait.
 
 ---

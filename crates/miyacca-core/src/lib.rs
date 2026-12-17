@@ -5,7 +5,10 @@ pub mod profile;
 pub mod rawaccel;
 pub mod theme;
 
-pub use calibrate::{CalibrationMode, CalibrationSession, COMPASS_ANGLES_DEG, COMPASS_LABELS};
+pub use calibrate::{
+    ArenaSize, CalibrationParams, CalibrationPath, CalibrationSession, TargetPoint,
+    COMPASS_ANGLES_DEG, COMPASS_LABELS,
+};
 pub use filter::{FractionalAccumulator, MotionProcessor, OneEuroFilter, SpikeClamp};
 pub use math::{CardinalMetrics, PolarGainCurve, Vec2, BINS};
 pub use profile::{
@@ -25,7 +28,7 @@ mod tests {
     #[test]
     fn polar_wraparound_interpolation_is_continuous() {
         let mut curve = PolarGainCurve::default();
-        curve.gains[0] = 2.0; // -pi
+        curve.gains[0] = 2.0;
         curve.gains[BINS - 1] = 1.0;
 
         let just_above_neg_pi = curve.sample_gain(-PI + 0.01);
@@ -49,50 +52,79 @@ mod tests {
     }
 
     #[test]
-    fn quick_circle_calibration_recovers_anisotropy() {
-        let mut session = CalibrationSession::new(CalibrationMode::QuickCircle);
-        // Simulate raw sensor reporting 0.7x vertically and 1.2x horizontally.
-        for i in 0..160 {
-            let theta = (i as f64) * (std::f64::consts::TAU / 40.0);
-            let dx = 10.0 * theta.cos() * 1.2;
-            let dy = 10.0 * theta.sin() * 0.7;
-            session.push_sample(dx, dy, 4.0);
+    fn all_follow_dot_paths_stay_in_arena_bounds() {
+        for path in CalibrationPath::ALL {
+            let params = CalibrationParams {
+                path,
+                ..Default::default()
+            };
+            let session = CalibrationSession::new(params);
+            for i in 0..=100 {
+                let tp = session.target_at(i as f32 / 100.0);
+                assert!(tp.pos.0.abs() <= 0.85 && tp.pos.1.abs() <= 0.85);
+            }
+        }
+    }
+
+    #[test]
+    fn follow_dot_tracking_recovers_vertical_lag() {
+        let params = CalibrationParams {
+            path: CalibrationPath::OrbitalLoop,
+            laps: 1,
+            curve_smooth_passes: 1,
+            ..Default::default()
+        };
+        let mut session = CalibrationSession::new(params);
+        for _ in 0..200 {
+            let t = session.current_target();
+            // Simulate vertical axis lagging slightly behind the target velocity.
+            let cursor = (t.pos.0 - t.vel.0 * 0.004, t.pos.1 - t.vel.1 * 0.018);
+            session.step_tracking(
+                0.02,
+                Some(cursor),
+                t.vel.0 as f64 * 2.0,
+                t.vel.1 as f64 * 1.2,
+            );
         }
         assert!(session.can_finish());
-        let profile = session.finalize("Test Surface", 1600.0, DeviceKind::StandardMouse);
+        let profile = session.finalize("Vertical Lag", "", 1600.0, DeviceKind::StandardMouse);
         let metrics = profile.polar.cardinal_metrics();
-        // Vertical gain should compensate by being higher than horizontal gain.
         assert!(
-            metrics.yx_ratio > 1.35,
-            "expected yx_ratio > 1.35, got {}",
+            metrics.yx_ratio > 1.15,
+            "expected yx_ratio > 1.15, got {}",
             metrics.yx_ratio
         );
     }
 
     #[test]
-    fn eight_way_compass_recovers_lr_asymmetry() {
-        let mut session = CalibrationSession::new(CalibrationMode::EightWayCompass);
-        for &deg in &COMPASS_ANGLES_DEG {
-            let rad = deg.to_radians();
-            // Leftward (-x) under-reports at 0.65x.
-            let scale = if rad.cos() < -0.5 { 0.65 } else { 1.0 };
-            for _ in 0..18 {
-                session.push_sample(rad.cos() * 10.0 * scale, rad.sin() * 10.0, 4.0);
-            }
+    fn multi_zone_tracking_populates_zone_consistency() {
+        let params = CalibrationParams {
+            path: CalibrationPath::MultiZoneGrid,
+            laps: 1,
+            ..Default::default()
+        };
+        let mut session = CalibrationSession::new(params);
+        for _ in 0..250 {
+            let t = session.current_target();
+            let cursor = (t.pos.0 - 0.03, t.pos.1 - 0.02);
+            session.step_tracking(0.025, Some(cursor), 5.0, 5.0);
         }
-        assert!(session.can_finish());
-        let profile = session.finalize("Compass Test", 1600.0, DeviceKind::StandardMouse);
-        let metrics = profile.polar.cardinal_metrics();
+        let profile = session.finalize("Multi Zone", "", 1600.0, DeviceKind::StandardMouse);
+        assert!(profile.zone_consistency_pct > 50.0 && profile.zone_consistency_pct <= 100.0);
         assert!(
-            metrics.lr_ratio > 1.2,
-            "expected lr_ratio > 1.2, got {}",
-            metrics.lr_ratio
+            session
+                .zone_sample_counts()
+                .iter()
+                .filter(|&&c| c > 0)
+                .count()
+                >= 5
         );
     }
 
     #[test]
     fn rawaccel_projection_contains_verified_keys() {
-        let profile = SurfaceProfile::example_wood_grain();
+        let mut profile = SurfaceProfile::example_wood_grain();
+        profile.angle_snap_deg = 2.0;
         let json = project_to_rawaccel(&profile, "1.6.1", Some("HID\\VID_046D&PID_C08B"));
         assert_eq!(json["version"], "1.6.1");
         let p = &json["profiles"][0];
@@ -105,6 +137,7 @@ mod tests {
             .is_some());
         assert!(p.get("U/D output DPI ratio (up sens multiplier)").is_some());
         assert!(p.get("Degrees of rotation").is_some());
+        assert_eq!(p["Degrees of angle snapping"], 2.0);
         assert_eq!(json["devices"][0]["id"], "HID\\VID_046D&PID_C08B");
     }
 

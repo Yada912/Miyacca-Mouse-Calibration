@@ -19,9 +19,9 @@ pub fn render_theme_editor(
     panel_frame(&frame_theme, pal).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new("UI Style & Layout JSON Editor").strong());
+            ui.label(RichText::new("App Styling").strong());
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.button("Export Theme JSON").clicked() {
+                if ui.button("Export Style JSON").clicked() {
                     if let Some(path) = rfd::FileDialog::new()
                         .set_file_name("miyacca_theme.json")
                         .add_filter("JSON", &["json"])
@@ -30,13 +30,13 @@ pub fn render_theme_editor(
                         match theme.to_pretty_json() {
                             Ok(json) => {
                                 let _ = std::fs::write(path, json);
-                                state.status_msg = "Theme JSON exported.".to_string();
+                                state.status_msg = "App styling JSON exported.".to_string();
                             }
                             Err(e) => state.status_msg = format!("Export failed: {e}"),
                         }
                     }
                 }
-                if ui.button("Import Theme JSON").clicked() {
+                if ui.button("Import Style JSON").clicked() {
                     if let Some(path) = rfd::FileDialog::new()
                         .add_filter("JSON", &["json"])
                         .pick_file()
@@ -49,7 +49,7 @@ pub fn render_theme_editor(
                             Ok(loaded) => {
                                 *theme = loaded;
                                 changed = true;
-                                state.status_msg = "Theme JSON imported.".to_string();
+                                state.status_msg = "App styling JSON imported.".to_string();
                             }
                             Err(e) => state.status_msg = format!("Invalid JSON: {e}"),
                         }
@@ -60,7 +60,7 @@ pub fn render_theme_editor(
 
         ui.add_space(6.0);
         ui.horizontal_wrapped(|ui| {
-            ui.small("Built-in Monochrome Presets:");
+            ui.small("Appearance Mode:");
             for (mode, lbl) in [
                 (ThemeMode::Dark, "Dark"),
                 (ThemeMode::Light, "Light"),
@@ -75,7 +75,6 @@ pub fn render_theme_editor(
 
         ui.separator();
         ui.columns(2, |cols| {
-            // Left: Colors, Transparency, Typography.
             cols[0].vertical(|ui| {
                 ui.label(RichText::new("Monochrome + 2 Accents").strong());
                 changed |= color_edit_hex(ui, "Background Primary", &mut theme.colors.bg_primary);
@@ -128,7 +127,6 @@ pub fn render_theme_editor(
                     .changed();
             });
 
-            // Right: Geometry, Columns/Rows, Panel Order & Visibility.
             cols[1].vertical(|ui| {
                 ui.label(RichText::new("Geometry & Layout").strong());
                 let mut radius_f = theme.geometry.corner_radius as u32;

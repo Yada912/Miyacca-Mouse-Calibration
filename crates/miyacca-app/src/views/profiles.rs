@@ -1,4 +1,5 @@
 use crate::style::{panel_frame, Palette};
+use crate::widgets::preset_card::draw_preset_card;
 use eframe::egui::{self, RichText};
 use miyacca_core::{project_to_rawaccel, AppConfig, AppRule, DeviceKind, SurfaceProfile};
 
@@ -9,6 +10,8 @@ pub struct ProfilesViewState {
     pub new_rule_profile_id: String,
     pub new_rule_theme: String,
     pub status_msg: String,
+    pub yx_trim: f64,
+    pub lr_trim: f64,
 }
 
 impl Default for ProfilesViewState {
@@ -20,6 +23,8 @@ impl Default for ProfilesViewState {
             new_rule_profile_id: "normal-pad".to_string(),
             new_rule_theme: String::new(),
             status_msg: String::new(),
+            yx_trim: 1.0,
+            lr_trim: 1.0,
         }
     }
 }
@@ -41,7 +46,7 @@ pub fn render_profiles(
     let theme = config.active_theme.clone();
 
     ui.columns(2, |cols| {
-        // Left column: Surface Profiles editor + import/export.
+        // Left column: Surface Preset Cards + full parameter tuning.
         panel_frame(&theme, pal).show(&mut cols[0], |ui| {
             ui.set_width(ui.available_width());
             ui.label(RichText::new("Surface Profiles").strong());
@@ -101,27 +106,33 @@ pub fn render_profiles(
             });
 
             ui.add_space(6.0);
+            let card_w = ui.available_width().max(220.0);
             let mut active_idx = config
                 .profiles
                 .iter()
                 .position(|p| p.id == config.active_profile_id)
                 .unwrap_or(0);
 
-            ui.horizontal_wrapped(|ui| {
-                for (i, prof) in config.profiles.iter().enumerate() {
-                    if ui.selectable_label(i == active_idx, &prof.name).clicked() {
-                        config.active_profile_id = prof.id.clone();
-                        active_idx = i;
-                        action = ProfilesAction::ProfilesChanged;
-                    }
+            for (i, prof) in config.profiles.iter().enumerate() {
+                if draw_preset_card(ui, prof, i == active_idx, &theme, pal, card_w).clicked() {
+                    config.active_profile_id = prof.id.clone();
+                    active_idx = i;
+                    action = ProfilesAction::ProfilesChanged;
                 }
-            });
+                ui.add_space(4.0);
+            }
 
             ui.separator();
             if let Some(prof) = config.profiles.get_mut(active_idx) {
                 ui.horizontal(|ui| {
                     ui.small("Name:");
                     if ui.text_edit_singleline(&mut prof.name).changed() {
+                        action = ProfilesAction::ProfilesChanged;
+                    }
+                });
+                ui.horizontal(|ui| {
+                    ui.small("Description:");
+                    if ui.text_edit_singleline(&mut prof.description).changed() {
                         action = ProfilesAction::ProfilesChanged;
                     }
                 });
@@ -141,6 +152,7 @@ pub fn render_profiles(
                             }
                         });
                 });
+
                 if ui
                     .add(egui::Slider::new(&mut prof.global_gain, 0.35..=2.5).text("Global Gain"))
                     .changed()
@@ -155,8 +167,35 @@ pub fn render_profiles(
                 }
                 if ui
                     .add(
+                        egui::Slider::new(&mut prof.angle_snap_deg, 0.0..=10.0)
+                            .text("Angle Snap (deg)"),
+                    )
+                    .changed()
+                {
+                    action = ProfilesAction::ProfilesChanged;
+                }
+                if ui
+                    .add(
+                        egui::Slider::new(&mut prof.speed_compensation, -0.5..=1.0)
+                            .text("Speed Comp"),
+                    )
+                    .changed()
+                {
+                    action = ProfilesAction::ProfilesChanged;
+                }
+                if ui
+                    .add(
                         egui::Slider::new(&mut prof.smoothing_strength, 0.0..=1.0)
                             .text("Jitter Smooth"),
+                    )
+                    .changed()
+                {
+                    action = ProfilesAction::ProfilesChanged;
+                }
+                if ui
+                    .add(
+                        egui::Slider::new(&mut prof.micro_deadzone, 0.0..=2.5)
+                            .text("Micro-Deadzone"),
                     )
                     .changed()
                 {
@@ -168,6 +207,18 @@ pub fn render_profiles(
                 {
                     action = ProfilesAction::ProfilesChanged;
                 }
+
+                ui.add_space(4.0);
+                ui.horizontal_wrapped(|ui| {
+                    ui.add(egui::Slider::new(&mut state.yx_trim, 0.7..=1.3).text("Y/X Trim"));
+                    ui.add(egui::Slider::new(&mut state.lr_trim, 0.7..=1.3).text("L/R Trim"));
+                    if ui.small_button("Apply Axis Trim").clicked() {
+                        prof.apply_cardinal_trim(state.yx_trim, state.lr_trim, 1.0);
+                        state.yx_trim = 1.0;
+                        state.lr_trim = 1.0;
+                        action = ProfilesAction::ProfilesChanged;
+                    }
+                });
             }
 
             if config.profiles.len() > 1 && ui.button("Delete Active Profile").clicked() {

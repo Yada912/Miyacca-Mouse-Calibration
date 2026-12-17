@@ -1,147 +1,159 @@
 use crate::style::Palette;
-use eframe::egui::{self, CornerRadius, Pos2, Sense, Stroke};
-use miyacca_core::{CalibrationMode, CalibrationSession, COMPASS_ANGLES_DEG};
-use std::f32::consts::TAU;
+use eframe::egui::{self, CornerRadius, Pos2, Rect, Sense, Stroke, Vec2 as EguiVec2};
+use miyacca_core::CalibrationSession;
 
-/// Draws an animated, minimal-text calibration guide with live user trail overlaid.
-pub fn draw_calibration_animation(
+/// Renders the interactive Follow-the-Dot calibration arena (partial or full-screen).
+/// Returns normalized pointer coordinates `[-1.0, 1.0]^2` when pointer is inside the arena.
+pub fn draw_follow_dot_arena(
     ui: &mut egui::Ui,
     session: &CalibrationSession,
+    recording: bool,
     pal: &Palette,
-    size: f32,
-) {
-    let (rect, _) = ui.allocate_exact_size(egui::vec2(size, size), Sense::hover());
+    size: EguiVec2,
+) -> Option<(f32, f32)> {
+    let (rect, resp) = ui.allocate_exact_size(size, Sense::hover());
     let painter = ui.painter_at(rect);
     let time = ui.input(|i| i.time) as f32;
-    ui.ctx().request_repaint();
+    if recording {
+        ui.ctx().request_repaint();
+    }
 
     painter.rect(
         rect,
         CornerRadius::same(10),
         pal.bg_panel,
-        Stroke::new(1.0_f32, pal.border),
+        Stroke::new(
+            1.2_f32,
+            if recording {
+                pal.accent_main
+            } else {
+                pal.border
+            },
+        ),
         egui::StrokeKind::Inside,
     );
 
-    let center = rect.center();
-    let radius = size * 0.34;
-
-    match session.mode {
-        CalibrationMode::QuickCircle => {
-            // Guide track ring.
-            painter.circle_stroke(center, radius, Stroke::new(2.0_f32, pal.border));
-            // Progress arc around outer ring.
-            draw_progress_arc(
-                &painter,
-                center,
-                radius + 12.0,
-                session.progress(),
-                pal.accent_main,
+    // Subtle 3x3 spatial zone grid showing surface coverage progress.
+    let zone_counts = session.zone_sample_counts();
+    let cell_w = rect.width() / 3.0;
+    let cell_h = rect.height() / 3.0;
+    for zy in 0..3 {
+        for zx in 0..3 {
+            let z_rect = Rect::from_min_size(
+                Pos2::new(
+                    rect.left() + zx as f32 * cell_w,
+                    rect.top() + zy as f32 * cell_h,
+                ),
+                EguiVec2::new(cell_w, cell_h),
             );
-
-            // Animated orbiting ghost cursor + fading tail.
-            for step in (0..12).rev() {
-                let t = time * 2.4 - (step as f32) * 0.08;
-                let p = Pos2::new(center.x + t.cos() * radius, center.y + t.sin() * radius);
-                let alpha = ((12 - step) as f32 / 12.0 * 0.85).clamp(0.1, 1.0);
-                let r = if step == 0 { 7.0 } else { 4.0 };
-                painter.circle_filled(p, r, pal.accent_main.gamma_multiply(alpha));
+            let cnt = zone_counts[zy * 3 + zx];
+            if cnt > 0 {
+                let alpha = ((cnt as f32 / 35.0).min(1.0) * 0.08).max(0.02);
+                painter.rect_filled(
+                    z_rect,
+                    CornerRadius::ZERO,
+                    pal.accent_main.gamma_multiply(alpha),
+                );
             }
-        }
-        CalibrationMode::EightWayCompass => {
-            let active_idx = session.active_direction_index();
-            for (idx, &deg) in COMPASS_ANGLES_DEG.iter().enumerate() {
-                let rad = (deg as f32).to_radians();
-                let dir = egui::vec2(rad.cos(), rad.sin());
-                let p0 = center + dir * 18.0;
-                let p1 = center + dir * (radius + 8.0);
-                let stroke = if idx < active_idx {
-                    Stroke::new(2.4_f32, pal.accent_main)
-                } else if idx == active_idx {
-                    Stroke::new(3.0_f32, pal.accent_warn)
-                } else {
-                    Stroke::new(1.2_f32, pal.border)
-                };
-                painter.line_segment([p0, p1], stroke);
-            }
-            // Animated sliding shuttle along the active spoke.
-            let active_rad = (COMPASS_ANGLES_DEG[active_idx] as f32).to_radians();
-            let phase = (time * 1.6) % 1.0;
-            let dist = 18.0 + phase * (radius - 10.0);
-            let shuttle = center + egui::vec2(active_rad.cos(), active_rad.sin()) * dist;
-            painter.circle_filled(shuttle, 7.0, pal.accent_warn);
-            draw_progress_arc(
-                &painter,
-                center,
-                radius + 16.0,
-                session.progress(),
-                pal.accent_main,
-            );
-        }
-        CalibrationMode::BaselineSwipe => {
-            let left = Pos2::new(center.x - radius, center.y);
-            let right = Pos2::new(center.x + radius, center.y);
-            painter.line_segment([left, right], Stroke::new(2.5_f32, pal.border));
-            painter.line_segment(
-                [
-                    Pos2::new(left.x, center.y - 16.0),
-                    Pos2::new(left.x, center.y + 16.0),
-                ],
-                Stroke::new(2.0_f32, pal.text_muted),
-            );
-            painter.line_segment(
-                [
-                    Pos2::new(right.x, center.y - 16.0),
-                    Pos2::new(right.x, center.y + 16.0),
-                ],
-                Stroke::new(2.0_f32, pal.text_muted),
-            );
-            // Oscillating horizontal dot between card-width endpoints.
-            let t = (time * 2.2).sin();
-            let dot = Pos2::new(center.x + t * radius, center.y);
-            painter.circle_filled(dot, 7.5, pal.accent_main);
-            draw_progress_arc(
-                &painter,
-                center,
-                radius + 12.0,
-                session.progress(),
-                pal.accent_main,
+            painter.rect_stroke(
+                z_rect,
+                CornerRadius::ZERO,
+                Stroke::new(0.5_f32, pal.border.gamma_multiply(0.55)),
+                egui::StrokeKind::Inside,
             );
         }
     }
 
-    // Overlay user's live physical motion trail inside the animation box.
-    if session.trail.len() >= 2 {
-        let pts: Vec<Pos2> = session
-            .trail
+    let to_screen = |norm: (f32, f32)| -> Pos2 {
+        Pos2::new(
+            rect.center().x + norm.0 * (rect.width() * 0.48),
+            rect.center().y + norm.1 * (rect.height() * 0.48),
+        )
+    };
+
+    // Full preview ghost path so user sees the entire trajectory upfront.
+    let guide_pts: Vec<Pos2> = session
+        .sample_preview_path(96)
+        .into_iter()
+        .map(to_screen)
+        .collect();
+    painter.add(egui::Shape::line(
+        guide_pts,
+        Stroke::new(1.5_f32, pal.border),
+    ));
+
+    // User tracking trail & target trail.
+    if session.target_trail.len() >= 2 {
+        let t_pts: Vec<Pos2> = session
+            .target_trail
             .iter()
-            .map(|&(x, y)| Pos2::new(center.x + x * radius, center.y + y * radius))
+            .copied()
+            .map(to_screen)
             .collect();
         painter.add(egui::Shape::line(
-            pts,
-            Stroke::new(2.0_f32, pal.text_primary),
+            t_pts,
+            Stroke::new(1.8_f32, pal.accent_main.gamma_multiply(0.45)),
         ));
     }
-}
-
-fn draw_progress_arc(
-    painter: &egui::Painter,
-    center: Pos2,
-    radius: f32,
-    progress: f32,
-    color: egui::Color32,
-) {
-    let steps = 48;
-    let max_step = ((steps as f32) * progress.clamp(0.0, 1.0)).round() as usize;
-    if max_step < 2 {
-        return;
+    if session.cursor_trail.len() >= 2 {
+        let c_pts: Vec<Pos2> = session
+            .cursor_trail
+            .iter()
+            .copied()
+            .map(to_screen)
+            .collect();
+        painter.add(egui::Shape::line(
+            c_pts,
+            Stroke::new(2.0_f32, pal.text_primary.gamma_multiply(0.85)),
+        ));
     }
-    let start = -std::f32::consts::FRAC_PI_2;
-    let pts: Vec<Pos2> = (0..=max_step)
-        .map(|i| {
-            let a = start + (i as f32 / steps as f32) * TAU;
-            Pos2::new(center.x + a.cos() * radius, center.y + a.sin() * radius)
-        })
-        .collect();
-    painter.add(egui::Shape::line(pts, Stroke::new(3.0_f32, color)));
+
+    // Active Target Dot + Lock Ring.
+    let target = session.current_target();
+    let target_px = to_screen(target.pos);
+    let lock_r_px = session.params.lock_radius_norm * (rect.width().min(rect.height()) * 0.48);
+    let ring_color = if !recording {
+        pal.text_muted
+    } else if session.is_locked {
+        pal.accent_main
+    } else {
+        pal.accent_warn
+    };
+
+    let pulse = if recording {
+        1.0 + 0.06 * (time * 5.0).sin()
+    } else {
+        1.0
+    };
+    painter.circle_stroke(
+        target_px,
+        lock_r_px * pulse,
+        Stroke::new(1.6_f32, ring_color.gamma_multiply(0.75)),
+    );
+    painter.circle_filled(target_px, 8.0_f32, ring_color);
+    painter.circle_filled(target_px, 3.0_f32, pal.bg_primary);
+
+    // Live pointer cursor reticle & error tether.
+    let pointer_pos = resp
+        .hover_pos()
+        .or_else(|| ui.input(|i| i.pointer.latest_pos()));
+
+    if let Some(p) = pointer_pos {
+        if rect.contains(p) {
+            if recording {
+                painter.line_segment(
+                    [p, target_px],
+                    Stroke::new(1.1_f32, ring_color.gamma_multiply(0.65)),
+                );
+            }
+            painter.circle_stroke(p, 6.0_f32, Stroke::new(1.5_f32, pal.text_primary));
+            painter.circle_filled(p, 2.0_f32, pal.text_primary);
+
+            let nx = ((p.x - rect.center().x) / (rect.width() * 0.48)).clamp(-1.0, 1.0);
+            let ny = ((p.y - rect.center().y) / (rect.height() * 0.48)).clamp(-1.0, 1.0);
+            return Some((nx, ny));
+        }
+    }
+
+    None
 }

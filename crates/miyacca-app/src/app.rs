@@ -1,3 +1,4 @@
+use crate::branding;
 use crate::style::{apply_theme_to_ctx, root_frame, Palette};
 use crate::views::calibrate::{finalize_named, render_calibrate, CalibrateAction, CalibrateState};
 use crate::views::dashboard::{render_dashboard, DashboardAction, DashboardContext};
@@ -18,7 +19,7 @@ use std::path::PathBuf;
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
 use tray_icon::menu::{Menu, MenuEvent, MenuId, MenuItem};
-use tray_icon::{Icon, TrayIcon, TrayIconBuilder, TrayIconEvent};
+use tray_icon::{TrayIcon, TrayIconBuilder, TrayIconEvent};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Tab {
@@ -63,6 +64,7 @@ pub struct MiyaccaApp {
     frame_raw_dx: f64,
     frame_raw_dy: f64,
     applied_fullscreen: bool,
+    logo_tex: egui::TextureHandle,
 }
 
 impl MiyaccaApp {
@@ -81,6 +83,7 @@ impl MiyaccaApp {
         let raw_rx = spawn_raw_input_listener();
         let preview_processor = MotionProcessor::new(active_prof);
         apply_theme_to_ctx(&config.active_theme, &cc.egui_ctx);
+        let logo_tex = branding::load_logo_texture(&cc.egui_ctx);
 
         let tray = build_tray().ok();
 
@@ -111,6 +114,7 @@ impl MiyaccaApp {
             frame_raw_dx: 0.0,
             frame_raw_dy: 0.0,
             applied_fullscreen: false,
+            logo_tex,
         }
     }
 
@@ -405,6 +409,11 @@ impl eframe::App for MiyaccaApp {
             .show(ctx, |ui| {
                 if !want_fullscreen {
                     let nav_res = ui.horizontal(|ui| {
+                        ui.add(
+                            egui::Image::new(&self.logo_tex)
+                                .fit_to_exact_size(egui::vec2(20.0, 20.0))
+                                .tint(pal.accent_main),
+                        );
                         ui.label(
                             RichText::new("MIYACCA")
                                 .strong()
@@ -631,7 +640,7 @@ fn build_tray() -> Result<TrayHandles, Box<dyn std::error::Error>> {
     menu.append(&calibrate_item)?;
     menu.append(&quit_item)?;
 
-    let icon = make_crosshair_icon();
+    let icon = branding::tray_icon()?;
     let tray = TrayIconBuilder::new()
         .with_menu(Box::new(menu))
         .with_tooltip("Miyacca Mouse Calibration")
@@ -645,31 +654,4 @@ fn build_tray() -> Result<TrayHandles, Box<dyn std::error::Error>> {
         calibrate_id: calibrate_item.id().clone(),
         quit_id: quit_item.id().clone(),
     })
-}
-
-fn make_crosshair_icon() -> Icon {
-    let size = 32usize;
-    let mut rgba = vec![0u8; size * size * 4];
-    for y in 0..size {
-        for x in 0..size {
-            let dx = x as f32 - 15.5;
-            let dy = y as f32 - 15.5;
-            let dist = (dx * dx + dy * dy).sqrt();
-            let on_ring = (dist - 11.0).abs() < 1.6;
-            let on_cross = (dx.abs() < 1.2 && dist < 13.0) || (dy.abs() < 1.2 && dist < 13.0);
-            let idx = (y * size + x) * 4;
-            if on_ring || on_cross {
-                rgba[idx] = 92;
-                rgba[idx + 1] = 225;
-                rgba[idx + 2] = 230;
-                rgba[idx + 3] = 255;
-            } else if dist < 14.0 {
-                rgba[idx] = 20;
-                rgba[idx + 1] = 20;
-                rgba[idx + 2] = 24;
-                rgba[idx + 3] = 255;
-            }
-        }
-    }
-    Icon::from_rgba(rgba, size as u32, size as u32).expect("valid 32x32 icon")
 }

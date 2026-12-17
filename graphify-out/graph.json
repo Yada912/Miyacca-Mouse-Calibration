@@ -76,12 +76,24 @@
       "source_location": "L6"
     },
     {
+      "id": "crates_miyacca_app_src_style_palette",
+      "label": "Palette",
+      "_origin": "ast",
+      "_rust_declaration_count": 1,
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "palette",
+      "source_file": "crates/miyacca-app/src/style.rs",
+      "source_location": "L7"
+    },
+    {
       "id": "crates_miyacca_app_src_views_calibrate_calibrateaction",
       "label": "CalibrateAction",
       "_origin": "ast",
       "_rust_declaration_count": 1,
       "community": 11,
-      "community_name": "render_calibrate",
+      "community_name": "Palette",
       "file_type": "code",
       "norm_label": "calibrateaction",
       "source_file": "crates/miyacca-app/src/views/calibrate.rs",
@@ -93,11 +105,47 @@
       "_origin": "ast",
       "_rust_declaration_count": 1,
       "community": 11,
-      "community_name": "render_calibrate",
+      "community_name": "Palette",
       "file_type": "code",
       "norm_label": "calibratestate",
       "source_file": "crates/miyacca-app/src/views/calibrate.rs",
       "source_location": "L11"
+    },
+    {
+      "id": "crates_miyacca_app_src_views_profiles_profilesaction",
+      "label": "ProfilesAction",
+      "_origin": "ast",
+      "_rust_declaration_count": 1,
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "profilesaction",
+      "source_file": "crates/miyacca-app/src/views/profiles.rs",
+      "source_location": "L32"
+    },
+    {
+      "id": "crates_miyacca_app_src_views_profiles_profilesviewstate",
+      "label": "ProfilesViewState",
+      "_origin": "ast",
+      "_rust_declaration_count": 1,
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "profilesviewstate",
+      "source_file": "crates/miyacca-app/src/views/profiles.rs",
+      "source_location": "L6"
+    },
+    {
+      "id": "crates_miyacca_app_src_views_theme_editor_themeeditorstate",
+      "label": "ThemeEditorState",
+      "_origin": "ast",
+      "_rust_declaration_count": 1,
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "themeeditorstate",
+      "source_file": "crates/miyacca-app/src/views/theme_editor.rs",
+      "source_location": "L6"
     },
     {
       "id": "crates_miyacca_platform_src_active_app_activeappinfo",
@@ -121,7 +169,7 @@
       "file_type": "code",
       "norm_label": "miyaccaapp",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L39"
+      "source_location": "L40"
     },
     {
       "id": "crates_miyacca_app_src_app_tab",
@@ -133,7 +181,7 @@
       "file_type": "code",
       "norm_label": "tab",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L24"
+      "source_location": "L25"
     },
     {
       "id": "crates_miyacca_app_src_app_trayhandles",
@@ -145,7 +193,7 @@
       "file_type": "code",
       "norm_label": "trayhandles",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L31"
+      "source_location": "L32"
     },
     {
       "id": "crates_miyacca_platform_src_lib_rawmousesample",
@@ -158,54 +206,6 @@
       "norm_label": "rawmousesample",
       "source_file": "crates/miyacca-platform/src/lib.rs",
       "source_location": "L10"
-    },
-    {
-      "id": "crates_miyacca_app_src_style_palette",
-      "label": "Palette",
-      "_origin": "ast",
-      "_rust_declaration_count": 1,
-      "community": 3,
-      "community_name": "UiThemePreset",
-      "file_type": "code",
-      "norm_label": "palette",
-      "source_file": "crates/miyacca-app/src/style.rs",
-      "source_location": "L7"
-    },
-    {
-      "id": "crates_miyacca_app_src_views_profiles_profilesaction",
-      "label": "ProfilesAction",
-      "_origin": "ast",
-      "_rust_declaration_count": 1,
-      "community": 3,
-      "community_name": "UiThemePreset",
-      "file_type": "code",
-      "norm_label": "profilesaction",
-      "source_file": "crates/miyacca-app/src/views/profiles.rs",
-      "source_location": "L32"
-    },
-    {
-      "id": "crates_miyacca_app_src_views_profiles_profilesviewstate",
-      "label": "ProfilesViewState",
-      "_origin": "ast",
-      "_rust_declaration_count": 1,
-      "community": 3,
-      "community_name": "UiThemePreset",
-      "file_type": "code",
-      "norm_label": "profilesviewstate",
-      "source_file": "crates/miyacca-app/src/views/profiles.rs",
-      "source_location": "L6"
-    },
-    {
-      "id": "crates_miyacca_app_src_views_theme_editor_themeeditorstate",
-      "label": "ThemeEditorState",
-      "_origin": "ast",
-      "_rust_declaration_count": 1,
-      "community": 3,
-      "community_name": "UiThemePreset",
-      "file_type": "code",
-      "norm_label": "themeeditorstate",
-      "source_file": "crates/miyacca-app/src/views/theme_editor.rs",
-      "source_location": "L6"
     },
     {
       "id": "crates_miyacca_core_src_theme_layoutdensity",
@@ -616,6 +616,17 @@
       "source_location": "L264"
     },
     {
+      "id": "crates_miyacca_core_src_calibrate_calibrationsession_finalize",
+      "label": ".finalize()",
+      "_origin": "ast",
+      "community": 0,
+      "community_name": "SurfaceProfile",
+      "file_type": "code",
+      "norm_label": ".finalize()",
+      "source_file": "crates/miyacca-core/src/calibrate.rs",
+      "source_location": "L296"
+    },
+    {
       "id": "crates_miyacca_core_src_profile",
       "label": "profile.rs",
       "_origin": "ast",
@@ -847,178 +858,167 @@
       "source_location": "L188"
     },
     {
-      "id": "crates_miyacca_app_src_widgets_polar_diff",
-      "label": "polar_diff.rs",
+      "id": "crates_miyacca_app_src_branding",
+      "label": "branding.rs",
       "_origin": "ast",
       "community": 1,
-      "community_name": "polar_diff.rs",
+      "community_name": "branding.rs",
       "file_type": "code",
-      "norm_label": "polar_diff.rs",
-      "source_file": "crates/miyacca-app/src/widgets/polar_diff.rs",
+      "norm_label": "branding.rs",
+      "source_file": "crates/miyacca-app/src/branding.rs",
       "source_location": "L1"
     },
     {
-      "id": "crates_miyacca_app_src_widgets_polar_diff_draw_dashed_circle",
-      "label": "draw_dashed_circle()",
+      "id": "crates_miyacca_app_src_branding_badge_png",
+      "label": "BADGE_PNG",
       "_origin": "ast",
       "community": 1,
-      "community_name": "polar_diff.rs",
+      "community_name": "branding.rs",
       "file_type": "code",
-      "norm_label": "draw_dashed_circle()",
-      "source_file": "crates/miyacca-app/src/widgets/polar_diff.rs",
-      "source_location": "L337"
+      "norm_label": "badge_png",
+      "source_file": "crates/miyacca-app/src/branding.rs",
+      "source_location": "L5"
     },
     {
-      "id": "crates_miyacca_app_src_widgets_polar_diff_draw_live_comparison_pad",
-      "label": "draw_live_comparison_pad()",
+      "id": "crates_miyacca_app_src_branding_decode_rgba",
+      "label": "decode_rgba()",
       "_origin": "ast",
       "community": 1,
-      "community_name": "polar_diff.rs",
+      "community_name": "branding.rs",
       "file_type": "code",
-      "norm_label": "draw_live_comparison_pad()",
-      "source_file": "crates/miyacca-app/src/widgets/polar_diff.rs",
-      "source_location": "L266"
+      "norm_label": "decode_rgba()",
+      "source_file": "crates/miyacca-app/src/branding.rs",
+      "source_location": "L7"
     },
     {
-      "id": "crates_miyacca_app_src_widgets_polar_diff_draw_polar_and_pad",
-      "label": "draw_polar_and_pad()",
+      "id": "crates_miyacca_app_src_branding_load_logo_texture",
+      "label": "load_logo_texture()",
       "_origin": "ast",
       "community": 1,
-      "community_name": "polar_diff.rs",
+      "community_name": "branding.rs",
       "file_type": "code",
-      "norm_label": "draw_polar_and_pad()",
-      "source_file": "crates/miyacca-app/src/widgets/polar_diff.rs",
-      "source_location": "L8"
+      "norm_label": "load_logo_texture()",
+      "source_file": "crates/miyacca-app/src/branding.rs",
+      "source_location": "L32"
     },
     {
-      "id": "crates_miyacca_app_src_widgets_polar_diff_draw_polar_mini",
-      "label": "draw_polar_mini()",
+      "id": "crates_miyacca_app_src_branding_logo_png",
+      "label": "LOGO_PNG",
       "_origin": "ast",
       "community": 1,
-      "community_name": "polar_diff.rs",
+      "community_name": "branding.rs",
       "file_type": "code",
-      "norm_label": "draw_polar_mini()",
-      "source_file": "crates/miyacca-app/src/widgets/polar_diff.rs",
-      "source_location": "L59"
+      "norm_label": "logo_png",
+      "source_file": "crates/miyacca-app/src/branding.rs",
+      "source_location": "L4"
     },
     {
-      "id": "crates_miyacca_app_src_widgets_polar_diff_draw_polar_radar",
-      "label": "draw_polar_radar()",
+      "id": "crates_miyacca_app_src_branding_rs_box",
+      "label": "Box",
       "_origin": "ast",
       "community": 1,
-      "community_name": "polar_diff.rs",
+      "community_name": "branding.rs",
       "file_type": "code",
-      "norm_label": "draw_polar_radar()",
-      "source_file": "crates/miyacca-app/src/widgets/polar_diff.rs",
-      "source_location": "L106"
-    },
-    {
-      "id": "crates_miyacca_app_src_widgets_polar_diff_draw_trail_in_box",
-      "label": "draw_trail_in_box()",
-      "_origin": "ast",
-      "community": 1,
-      "community_name": "polar_diff.rs",
-      "file_type": "code",
-      "norm_label": "draw_trail_in_box()",
-      "source_file": "crates/miyacca-app/src/widgets/polar_diff.rs",
-      "source_location": "L318"
-    },
-    {
-      "id": "crates_miyacca_app_src_widgets_polar_diff_legend_dot",
-      "label": "legend_dot()",
-      "_origin": "ast",
-      "community": 1,
-      "community_name": "polar_diff.rs",
-      "file_type": "code",
-      "norm_label": "legend_dot()",
-      "source_file": "crates/miyacca-app/src/widgets/polar_diff.rs",
-      "source_location": "L348"
-    },
-    {
-      "id": "crates_miyacca_app_src_widgets_polar_diff_paint_radial_fill",
-      "label": "paint_radial_fill()",
-      "_origin": "ast",
-      "community": 1,
-      "community_name": "polar_diff.rs",
-      "file_type": "code",
-      "norm_label": "paint_radial_fill()",
-      "source_file": "crates/miyacca-app/src/widgets/polar_diff.rs",
-      "source_location": "L249"
-    },
-    {
-      "id": "crates_miyacca_app_src_widgets_polar_diff_rs_color32",
-      "label": "Color32",
-      "_origin": "ast",
-      "community": 1,
-      "community_name": "polar_diff.rs",
-      "file_type": "code",
-      "norm_label": "color32",
+      "norm_label": "box",
       "source_file": "",
       "source_location": ""
     },
     {
-      "id": "crates_miyacca_app_src_widgets_polar_diff_rs_painter",
-      "label": "Painter",
+      "id": "crates_miyacca_app_src_branding_rs_context",
+      "label": "Context",
       "_origin": "ast",
       "community": 1,
-      "community_name": "polar_diff.rs",
+      "community_name": "branding.rs",
       "file_type": "code",
-      "norm_label": "painter",
+      "norm_label": "context",
       "source_file": "",
       "source_location": ""
     },
     {
-      "id": "crates_miyacca_app_src_widgets_polar_diff_rs_pos2",
-      "label": "Pos2",
+      "id": "crates_miyacca_app_src_branding_rs_error",
+      "label": "Error",
       "_origin": "ast",
       "community": 1,
-      "community_name": "polar_diff.rs",
+      "community_name": "branding.rs",
       "file_type": "code",
-      "norm_label": "pos2",
+      "norm_label": "error",
       "source_file": "",
       "source_location": ""
     },
     {
-      "id": "crates_miyacca_app_src_widgets_polar_diff_rs_ui",
-      "label": "Ui",
+      "id": "crates_miyacca_app_src_branding_rs_result",
+      "label": "Result",
       "_origin": "ast",
       "community": 1,
-      "community_name": "polar_diff.rs",
+      "community_name": "branding.rs",
       "file_type": "code",
-      "norm_label": "ui",
+      "norm_label": "result",
       "source_file": "",
       "source_location": ""
     },
     {
-      "id": "painterlike",
-      "label": "PainterLike",
+      "id": "crates_miyacca_app_src_branding_rs_texturehandle",
+      "label": "TextureHandle",
       "_origin": "ast",
       "community": 1,
-      "community_name": "polar_diff.rs",
+      "community_name": "branding.rs",
       "file_type": "code",
-      "norm_label": "painterlike",
+      "norm_label": "texturehandle",
       "source_file": "",
       "source_location": ""
     },
     {
-      "id": "rect",
-      "label": "Rect",
+      "id": "crates_miyacca_app_src_branding_rs_vec",
+      "label": "Vec",
       "_origin": "ast",
       "community": 1,
-      "community_name": "polar_diff.rs",
+      "community_name": "branding.rs",
       "file_type": "code",
-      "norm_label": "rect",
+      "norm_label": "vec",
       "source_file": "",
       "source_location": ""
     },
     {
-      "id": "stroke",
-      "label": "Stroke",
+      "id": "crates_miyacca_app_src_branding_tray_icon",
+      "label": "tray_icon()",
       "_origin": "ast",
       "community": 1,
-      "community_name": "polar_diff.rs",
+      "community_name": "branding.rs",
       "file_type": "code",
-      "norm_label": "stroke",
+      "norm_label": "tray_icon()",
+      "source_file": "crates/miyacca-app/src/branding.rs",
+      "source_location": "L27"
+    },
+    {
+      "id": "crates_miyacca_app_src_branding_window_icon",
+      "label": "window_icon()",
+      "_origin": "ast",
+      "community": 1,
+      "community_name": "branding.rs",
+      "file_type": "code",
+      "norm_label": "window_icon()",
+      "source_file": "crates/miyacca-app/src/branding.rs",
+      "source_location": "L18"
+    },
+    {
+      "id": "icon",
+      "label": "Icon",
+      "_origin": "ast",
+      "community": 1,
+      "community_name": "branding.rs",
+      "file_type": "code",
+      "norm_label": "icon",
+      "source_file": "",
+      "source_location": ""
+    },
+    {
+      "id": "icondata",
+      "label": "IconData",
+      "_origin": "ast",
+      "community": 1,
+      "community_name": "branding.rs",
+      "file_type": "code",
+      "norm_label": "icondata",
       "source_file": "",
       "source_location": ""
     },
@@ -1131,17 +1131,6 @@
       "norm_label": "rawaccel.rs",
       "source_file": "crates/miyacca-core/src/rawaccel.rs",
       "source_location": "L1"
-    },
-    {
-      "id": "crates_miyacca_core_src_rawaccel_diff_summary",
-      "label": "diff_summary()",
-      "_origin": "ast",
-      "community": 10,
-      "community_name": "miyacca-core/src/lib.rs",
-      "file_type": "code",
-      "norm_label": "diff_summary()",
-      "source_file": "crates/miyacca-core/src/rawaccel.rs",
-      "source_location": "L25"
     },
     {
       "id": "crates_miyacca_core_src_rawaccel_project_to_rawaccel",
@@ -1265,11 +1254,55 @@
       "source_location": ""
     },
     {
+      "id": "crates_miyacca_app_src_style",
+      "label": "style.rs",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "style.rs",
+      "source_file": "crates/miyacca-app/src/style.rs",
+      "source_location": "L1"
+    },
+    {
+      "id": "crates_miyacca_app_src_style_panel_frame",
+      "label": "panel_frame()",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "panel_frame()",
+      "source_file": "crates/miyacca-app/src/style.rs",
+      "source_location": "L164"
+    },
+    {
+      "id": "crates_miyacca_app_src_style_root_frame",
+      "label": "root_frame()",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "root_frame()",
+      "source_file": "crates/miyacca-app/src/style.rs",
+      "source_location": "L179"
+    },
+    {
+      "id": "crates_miyacca_app_src_style_rs_frame",
+      "label": "Frame",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "frame",
+      "source_file": "",
+      "source_location": ""
+    },
+    {
       "id": "crates_miyacca_app_src_views_calibrate",
       "label": "views/calibrate.rs",
       "_origin": "ast",
       "community": 11,
-      "community_name": "render_calibrate",
+      "community_name": "Palette",
       "file_type": "code",
       "norm_label": "views/calibrate.rs",
       "source_file": "crates/miyacca-app/src/views/calibrate.rs",
@@ -1280,7 +1313,7 @@
       "label": ".compute_preview()",
       "_origin": "ast",
       "community": 11,
-      "community_name": "render_calibrate",
+      "community_name": "Palette",
       "file_type": "code",
       "norm_label": ".compute_preview()",
       "source_file": "crates/miyacca-app/src/views/calibrate.rs",
@@ -1291,7 +1324,7 @@
       "label": ".default()",
       "_origin": "ast",
       "community": 11,
-      "community_name": "render_calibrate",
+      "community_name": "Palette",
       "file_type": "code",
       "norm_label": ".default()",
       "source_file": "crates/miyacca-app/src/views/calibrate.rs",
@@ -1302,7 +1335,7 @@
       "label": ".reset_session()",
       "_origin": "ast",
       "community": 11,
-      "community_name": "render_calibrate",
+      "community_name": "Palette",
       "file_type": "code",
       "norm_label": ".reset_session()",
       "source_file": "crates/miyacca-app/src/views/calibrate.rs",
@@ -1313,7 +1346,7 @@
       "label": ".set_path()",
       "_origin": "ast",
       "community": 11,
-      "community_name": "render_calibrate",
+      "community_name": "Palette",
       "file_type": "code",
       "norm_label": ".set_path()",
       "source_file": "crates/miyacca-app/src/views/calibrate.rs",
@@ -1324,7 +1357,7 @@
       "label": "finalize_named()",
       "_origin": "ast",
       "community": 11,
-      "community_name": "render_calibrate",
+      "community_name": "Palette",
       "file_type": "code",
       "norm_label": "finalize_named()",
       "source_file": "crates/miyacca-app/src/views/calibrate.rs",
@@ -1335,7 +1368,7 @@
       "label": "render_calibrate()",
       "_origin": "ast",
       "community": 11,
-      "community_name": "render_calibrate",
+      "community_name": "Palette",
       "file_type": "code",
       "norm_label": "render_calibrate()",
       "source_file": "crates/miyacca-app/src/views/calibrate.rs",
@@ -1346,7 +1379,7 @@
       "label": "render_fullscreen_arena()",
       "_origin": "ast",
       "community": 11,
-      "community_name": "render_calibrate",
+      "community_name": "Palette",
       "file_type": "code",
       "norm_label": "render_fullscreen_arena()",
       "source_file": "crates/miyacca-app/src/views/calibrate.rs",
@@ -1357,7 +1390,7 @@
       "label": "Box",
       "_origin": "ast",
       "community": 11,
-      "community_name": "render_calibrate",
+      "community_name": "Palette",
       "file_type": "code",
       "norm_label": "box",
       "source_file": "",
@@ -1368,7 +1401,7 @@
       "label": "Default",
       "_origin": "ast",
       "community": 11,
-      "community_name": "render_calibrate",
+      "community_name": "Palette",
       "file_type": "code",
       "norm_label": "default",
       "source_file": "",
@@ -1379,7 +1412,7 @@
       "label": "Option",
       "_origin": "ast",
       "community": 11,
-      "community_name": "render_calibrate",
+      "community_name": "Palette",
       "file_type": "code",
       "norm_label": "option",
       "source_file": "",
@@ -1390,7 +1423,7 @@
       "label": "Self",
       "_origin": "ast",
       "community": 11,
-      "community_name": "render_calibrate",
+      "community_name": "Palette",
       "file_type": "code",
       "norm_label": "self",
       "source_file": "",
@@ -1401,7 +1434,7 @@
       "label": "String",
       "_origin": "ast",
       "community": 11,
-      "community_name": "render_calibrate",
+      "community_name": "Palette",
       "file_type": "code",
       "norm_label": "string",
       "source_file": "",
@@ -1412,18 +1445,150 @@
       "label": "Ui",
       "_origin": "ast",
       "community": 11,
-      "community_name": "render_calibrate",
+      "community_name": "Palette",
       "file_type": "code",
       "norm_label": "ui",
       "source_file": "",
       "source_location": ""
     },
     {
+      "id": "crates_miyacca_app_src_views_profiles",
+      "label": "profiles.rs",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "profiles.rs",
+      "source_file": "crates/miyacca-app/src/views/profiles.rs",
+      "source_location": "L1"
+    },
+    {
+      "id": "crates_miyacca_app_src_views_profiles_profilesviewstate_default",
+      "label": ".default()",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": ".default()",
+      "source_file": "crates/miyacca-app/src/views/profiles.rs",
+      "source_location": "L18"
+    },
+    {
+      "id": "crates_miyacca_app_src_views_profiles_render_profiles",
+      "label": "render_profiles()",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "render_profiles()",
+      "source_file": "crates/miyacca-app/src/views/profiles.rs",
+      "source_location": "L38"
+    },
+    {
+      "id": "crates_miyacca_app_src_views_profiles_rs_default",
+      "label": "Default",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "default",
+      "source_file": "",
+      "source_location": ""
+    },
+    {
+      "id": "crates_miyacca_app_src_views_profiles_rs_self",
+      "label": "Self",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "self",
+      "source_file": "",
+      "source_location": ""
+    },
+    {
+      "id": "crates_miyacca_app_src_views_profiles_rs_string",
+      "label": "String",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "string",
+      "source_file": "",
+      "source_location": ""
+    },
+    {
+      "id": "crates_miyacca_app_src_views_profiles_rs_ui",
+      "label": "Ui",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "ui",
+      "source_file": "",
+      "source_location": ""
+    },
+    {
+      "id": "crates_miyacca_app_src_views_theme_editor",
+      "label": "theme_editor.rs",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "theme_editor.rs",
+      "source_file": "crates/miyacca-app/src/views/theme_editor.rs",
+      "source_location": "L1"
+    },
+    {
+      "id": "crates_miyacca_app_src_views_theme_editor_render_theme_editor",
+      "label": "render_theme_editor()",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "render_theme_editor()",
+      "source_file": "crates/miyacca-app/src/views/theme_editor.rs",
+      "source_location": "L10"
+    },
+    {
+      "id": "crates_miyacca_app_src_views_theme_editor_rs_string",
+      "label": "String",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "string",
+      "source_file": "",
+      "source_location": ""
+    },
+    {
+      "id": "crates_miyacca_app_src_views_theme_editor_rs_ui",
+      "label": "Ui",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "ui",
+      "source_file": "",
+      "source_location": ""
+    },
+    {
+      "id": "crates_miyacca_app_src_widgets_calib_anim",
+      "label": "calib_anim.rs",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "calib_anim.rs",
+      "source_file": "crates/miyacca-app/src/widgets/calib_anim.rs",
+      "source_location": "L1"
+    },
+    {
       "id": "crates_miyacca_app_src_widgets_calib_anim_draw_follow_dot_arena",
       "label": "draw_follow_dot_arena()",
       "_origin": "ast",
       "community": 11,
-      "community_name": "render_calibrate",
+      "community_name": "Palette",
       "file_type": "code",
       "norm_label": "draw_follow_dot_arena()",
       "source_file": "crates/miyacca-app/src/widgets/calib_anim.rs",
@@ -1434,7 +1599,7 @@
       "label": "Option",
       "_origin": "ast",
       "community": 11,
-      "community_name": "render_calibrate",
+      "community_name": "Palette",
       "file_type": "code",
       "norm_label": "option",
       "source_file": "",
@@ -1445,20 +1610,251 @@
       "label": "Ui",
       "_origin": "ast",
       "community": 11,
-      "community_name": "render_calibrate",
+      "community_name": "Palette",
       "file_type": "code",
       "norm_label": "ui",
       "source_file": "",
       "source_location": ""
     },
     {
+      "id": "crates_miyacca_app_src_widgets_polar_diff",
+      "label": "polar_diff.rs",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "polar_diff.rs",
+      "source_file": "crates/miyacca-app/src/widgets/polar_diff.rs",
+      "source_location": "L1"
+    },
+    {
+      "id": "crates_miyacca_app_src_widgets_polar_diff_draw_dashed_circle",
+      "label": "draw_dashed_circle()",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "draw_dashed_circle()",
+      "source_file": "crates/miyacca-app/src/widgets/polar_diff.rs",
+      "source_location": "L337"
+    },
+    {
+      "id": "crates_miyacca_app_src_widgets_polar_diff_draw_live_comparison_pad",
+      "label": "draw_live_comparison_pad()",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "draw_live_comparison_pad()",
+      "source_file": "crates/miyacca-app/src/widgets/polar_diff.rs",
+      "source_location": "L266"
+    },
+    {
+      "id": "crates_miyacca_app_src_widgets_polar_diff_draw_polar_and_pad",
+      "label": "draw_polar_and_pad()",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "draw_polar_and_pad()",
+      "source_file": "crates/miyacca-app/src/widgets/polar_diff.rs",
+      "source_location": "L8"
+    },
+    {
+      "id": "crates_miyacca_app_src_widgets_polar_diff_draw_polar_mini",
+      "label": "draw_polar_mini()",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "draw_polar_mini()",
+      "source_file": "crates/miyacca-app/src/widgets/polar_diff.rs",
+      "source_location": "L59"
+    },
+    {
+      "id": "crates_miyacca_app_src_widgets_polar_diff_draw_polar_radar",
+      "label": "draw_polar_radar()",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "draw_polar_radar()",
+      "source_file": "crates/miyacca-app/src/widgets/polar_diff.rs",
+      "source_location": "L106"
+    },
+    {
+      "id": "crates_miyacca_app_src_widgets_polar_diff_draw_trail_in_box",
+      "label": "draw_trail_in_box()",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "draw_trail_in_box()",
+      "source_file": "crates/miyacca-app/src/widgets/polar_diff.rs",
+      "source_location": "L318"
+    },
+    {
+      "id": "crates_miyacca_app_src_widgets_polar_diff_legend_dot",
+      "label": "legend_dot()",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "legend_dot()",
+      "source_file": "crates/miyacca-app/src/widgets/polar_diff.rs",
+      "source_location": "L348"
+    },
+    {
+      "id": "crates_miyacca_app_src_widgets_polar_diff_paint_radial_fill",
+      "label": "paint_radial_fill()",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "paint_radial_fill()",
+      "source_file": "crates/miyacca-app/src/widgets/polar_diff.rs",
+      "source_location": "L249"
+    },
+    {
+      "id": "crates_miyacca_app_src_widgets_polar_diff_rs_color32",
+      "label": "Color32",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "color32",
+      "source_file": "",
+      "source_location": ""
+    },
+    {
+      "id": "crates_miyacca_app_src_widgets_polar_diff_rs_painter",
+      "label": "Painter",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "painter",
+      "source_file": "",
+      "source_location": ""
+    },
+    {
+      "id": "crates_miyacca_app_src_widgets_polar_diff_rs_pos2",
+      "label": "Pos2",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "pos2",
+      "source_file": "",
+      "source_location": ""
+    },
+    {
+      "id": "crates_miyacca_app_src_widgets_polar_diff_rs_ui",
+      "label": "Ui",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "ui",
+      "source_file": "",
+      "source_location": ""
+    },
+    {
+      "id": "crates_miyacca_app_src_widgets_preset_card",
+      "label": "preset_card.rs",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "preset_card.rs",
+      "source_file": "crates/miyacca-app/src/widgets/preset_card.rs",
+      "source_location": "L1"
+    },
+    {
+      "id": "crates_miyacca_app_src_widgets_preset_card_draw_preset_card",
+      "label": "draw_preset_card()",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "draw_preset_card()",
+      "source_file": "crates/miyacca-app/src/widgets/preset_card.rs",
+      "source_location": "L8"
+    },
+    {
+      "id": "crates_miyacca_app_src_widgets_preset_card_rs_response",
+      "label": "Response",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "response",
+      "source_file": "",
+      "source_location": ""
+    },
+    {
+      "id": "crates_miyacca_app_src_widgets_preset_card_rs_ui",
+      "label": "Ui",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "ui",
+      "source_file": "",
+      "source_location": ""
+    },
+    {
+      "id": "crates_miyacca_core_src_rawaccel_diff_summary",
+      "label": "diff_summary()",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "diff_summary()",
+      "source_file": "crates/miyacca-core/src/rawaccel.rs",
+      "source_location": "L25"
+    },
+    {
       "id": "eguivec2",
       "label": "EguiVec2",
       "_origin": "ast",
       "community": 11,
-      "community_name": "render_calibrate",
+      "community_name": "Palette",
       "file_type": "code",
       "norm_label": "eguivec2",
+      "source_file": "",
+      "source_location": ""
+    },
+    {
+      "id": "painterlike",
+      "label": "PainterLike",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "painterlike",
+      "source_file": "",
+      "source_location": ""
+    },
+    {
+      "id": "rect",
+      "label": "Rect",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "rect",
+      "source_file": "",
+      "source_location": ""
+    },
+    {
+      "id": "stroke",
+      "label": "Stroke",
+      "_origin": "ast",
+      "community": 11,
+      "community_name": "Palette",
+      "file_type": "code",
+      "norm_label": "stroke",
       "source_file": "",
       "source_location": ""
     },
@@ -1592,7 +1988,7 @@
       "node_kind": "heading",
       "norm_label": "2. real-time math pipeline",
       "source_file": "docs/ARCHITECTURE.md",
-      "source_location": "L13"
+      "source_location": "L14"
     },
     {
       "id": "docs_architecture_3_expanding_to_new_mouse_types_backends",
@@ -1604,7 +2000,7 @@
       "node_kind": "heading",
       "norm_label": "3. expanding to new mouse types & backends",
       "source_file": "docs/ARCHITECTURE.md",
-      "source_location": "L26"
+      "source_location": "L27"
     },
     {
       "id": "docs_architecture_architecture_extensibility",
@@ -1748,7 +2144,7 @@
       "node_kind": "heading",
       "norm_label": "architecture overview",
       "source_file": "README.md",
-      "source_location": "L34"
+      "source_location": "L42"
     },
     {
       "id": "readme_core_features",
@@ -1760,7 +2156,7 @@
       "node_kind": "heading",
       "norm_label": "core features",
       "source_file": "README.md",
-      "source_location": "L20"
+      "source_location": "L28"
     },
     {
       "id": "readme_creating_a_github_release",
@@ -1772,7 +2168,7 @@
       "node_kind": "heading",
       "norm_label": "creating a github release",
       "source_file": "README.md",
-      "source_location": "L68"
+      "source_location": "L76"
     },
     {
       "id": "readme_miyacca_mouse_calibration",
@@ -1784,7 +2180,7 @@
       "node_kind": "heading",
       "norm_label": "miyacca mouse calibration",
       "source_file": "README.md",
-      "source_location": "L1"
+      "source_location": "L9"
     },
     {
       "id": "readme_option_a_download_a_release",
@@ -1796,7 +2192,7 @@
       "node_kind": "heading",
       "norm_label": "option a: download a release",
       "source_file": "README.md",
-      "source_location": "L56"
+      "source_location": "L64"
     },
     {
       "id": "readme_option_b_build_from_source_windows_10_11",
@@ -1808,7 +2204,7 @@
       "node_kind": "heading",
       "norm_label": "option b: build from source (windows 10/11)",
       "source_file": "README.md",
-      "source_location": "L61"
+      "source_location": "L69"
     },
     {
       "id": "readme_quick_start",
@@ -1820,7 +2216,7 @@
       "node_kind": "heading",
       "norm_label": "quick start",
       "source_file": "README.md",
-      "source_location": "L54"
+      "source_location": "L62"
     },
     {
       "id": "readme_why_miyacca",
@@ -1832,7 +2228,7 @@
       "node_kind": "heading",
       "norm_label": "why miyacca?",
       "source_file": "README.md",
-      "source_location": "L9"
+      "source_location": "L17"
     },
     {
       "id": "crates_miyacca_platform_src_active_app",
@@ -2023,37 +2419,26 @@
       "source_location": "L24"
     },
     {
-      "id": "crates_miyacca_app_src_main",
-      "label": "main.rs",
+      "id": "crates_miyacca_app_build",
+      "label": "build.rs",
       "_origin": "ast",
       "community": 18,
-      "community_name": "main.rs",
+      "community_name": "build.rs",
       "file_type": "code",
-      "norm_label": "main.rs",
-      "source_file": "crates/miyacca-app/src/main.rs",
+      "norm_label": "build.rs",
+      "source_file": "crates/miyacca-app/build.rs",
       "source_location": "L1"
     },
     {
-      "id": "crates_miyacca_app_src_main_main",
+      "id": "crates_miyacca_app_build_main",
       "label": "main()",
       "_origin": "ast",
       "community": 18,
-      "community_name": "main.rs",
+      "community_name": "build.rs",
       "file_type": "code",
       "norm_label": "main()",
-      "source_file": "crates/miyacca-app/src/main.rs",
-      "source_location": "L11"
-    },
-    {
-      "id": "crates_miyacca_app_src_main_rs_result",
-      "label": "Result",
-      "_origin": "ast",
-      "community": 18,
-      "community_name": "main.rs",
-      "file_type": "code",
-      "norm_label": "result",
-      "source_file": "",
-      "source_location": ""
+      "source_file": "crates/miyacca-app/build.rs",
+      "source_location": "L5"
     },
     {
       "id": "github_issue_template_bug_report",
@@ -2140,7 +2525,7 @@
       "file_type": "code",
       "norm_label": "build_tray()",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L622"
+      "source_location": "L631"
     },
     {
       "id": "crates_miyacca_app_src_app_config_path",
@@ -2151,7 +2536,7 @@
       "file_type": "code",
       "norm_label": "config_path()",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L592"
+      "source_location": "L601"
     },
     {
       "id": "crates_miyacca_app_src_app_load_config",
@@ -2162,18 +2547,7 @@
       "file_type": "code",
       "norm_label": "load_config()",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L601"
-    },
-    {
-      "id": "crates_miyacca_app_src_app_make_crosshair_icon",
-      "label": "make_crosshair_icon()",
-      "_origin": "ast",
-      "community": 2,
-      "community_name": "MiyaccaApp",
-      "file_type": "code",
-      "norm_label": "make_crosshair_icon()",
-      "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L650"
+      "source_location": "L610"
     },
     {
       "id": "crates_miyacca_app_src_app_miyaccaapp_apply_active_profile",
@@ -2184,7 +2558,7 @@
       "file_type": "code",
       "norm_label": ".apply_active_profile()",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L117"
+      "source_location": "L121"
     },
     {
       "id": "crates_miyacca_app_src_app_miyaccaapp_clear_color",
@@ -2195,7 +2569,7 @@
       "file_type": "code",
       "norm_label": ".clear_color()",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L333"
+      "source_location": "L337"
     },
     {
       "id": "crates_miyacca_app_src_app_miyaccaapp_handle_calibration_shortcuts",
@@ -2206,7 +2580,7 @@
       "file_type": "code",
       "norm_label": ".handle_calibration_shortcuts()",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L165"
+      "source_location": "L169"
     },
     {
       "id": "crates_miyacca_app_src_app_miyaccaapp_new",
@@ -2217,7 +2591,7 @@
       "file_type": "code",
       "norm_label": ".new()",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L69"
+      "source_location": "L71"
     },
     {
       "id": "crates_miyacca_app_src_app_miyaccaapp_poll_foreground_app",
@@ -2228,7 +2602,7 @@
       "file_type": "code",
       "norm_label": ".poll_foreground_app()",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L244"
+      "source_location": "L248"
     },
     {
       "id": "crates_miyacca_app_src_app_miyaccaapp_poll_raw_input",
@@ -2239,7 +2613,7 @@
       "file_type": "code",
       "norm_label": ".poll_raw_input()",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L134"
+      "source_location": "L138"
     },
     {
       "id": "crates_miyacca_app_src_app_miyaccaapp_poll_tray",
@@ -2250,7 +2624,7 @@
       "file_type": "code",
       "norm_label": ".poll_tray()",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L290"
+      "source_location": "L294"
     },
     {
       "id": "crates_miyacca_app_src_app_miyaccaapp_save_and_activate_profile",
@@ -2261,7 +2635,7 @@
       "file_type": "code",
       "norm_label": ".save_and_activate_profile()",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L229"
+      "source_location": "L233"
     },
     {
       "id": "crates_miyacca_app_src_app_miyaccaapp_update",
@@ -2272,7 +2646,7 @@
       "file_type": "code",
       "norm_label": ".update()",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L348"
+      "source_location": "L352"
     },
     {
       "id": "crates_miyacca_app_src_app_push_trail",
@@ -2283,7 +2657,7 @@
       "file_type": "code",
       "norm_label": "push_trail()",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L585"
+      "source_location": "L594"
     },
     {
       "id": "crates_miyacca_app_src_app_rs_box",
@@ -2407,6 +2781,17 @@
       "source_location": ""
     },
     {
+      "id": "crates_miyacca_app_src_app_rs_texturehandle",
+      "label": "TextureHandle",
+      "_origin": "ast",
+      "community": 2,
+      "community_name": "MiyaccaApp",
+      "file_type": "code",
+      "norm_label": "texturehandle",
+      "source_file": "",
+      "source_location": ""
+    },
+    {
       "id": "crates_miyacca_app_src_app_rs_vec",
       "label": "Vec",
       "_origin": "ast",
@@ -2426,7 +2811,29 @@
       "file_type": "code",
       "norm_label": "save_config()",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L616"
+      "source_location": "L625"
+    },
+    {
+      "id": "crates_miyacca_app_src_style_apply_theme_to_ctx",
+      "label": "apply_theme_to_ctx()",
+      "_origin": "ast",
+      "community": 2,
+      "community_name": "MiyaccaApp",
+      "file_type": "code",
+      "norm_label": "apply_theme_to_ctx()",
+      "source_file": "crates/miyacca-app/src/style.rs",
+      "source_location": "L82"
+    },
+    {
+      "id": "crates_miyacca_app_src_style_rs_context",
+      "label": "Context",
+      "_origin": "ast",
+      "community": 2,
+      "community_name": "MiyaccaApp",
+      "file_type": "code",
+      "norm_label": "context",
+      "source_file": "",
+      "source_location": ""
     },
     {
       "id": "crates_miyacca_platform_src_raw_input",
@@ -2480,17 +2887,6 @@
       "community_name": "MiyaccaApp",
       "file_type": "code",
       "norm_label": "creationcontext",
-      "source_file": "",
-      "source_location": ""
-    },
-    {
-      "id": "icon",
-      "label": "Icon",
-      "_origin": "ast",
-      "community": 2,
-      "community_name": "MiyaccaApp",
-      "file_type": "code",
-      "norm_label": "icon",
       "source_file": "",
       "source_location": ""
     },
@@ -2617,28 +3013,6 @@
       "source_location": "L1"
     },
     {
-      "id": "crates_miyacca_app_src_style",
-      "label": "style.rs",
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "UiThemePreset",
-      "file_type": "code",
-      "norm_label": "style.rs",
-      "source_file": "crates/miyacca-app/src/style.rs",
-      "source_location": "L1"
-    },
-    {
-      "id": "crates_miyacca_app_src_style_apply_theme_to_ctx",
-      "label": "apply_theme_to_ctx()",
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "UiThemePreset",
-      "file_type": "code",
-      "norm_label": "apply_theme_to_ctx()",
-      "source_file": "crates/miyacca-app/src/style.rs",
-      "source_location": "L82"
-    },
-    {
       "id": "crates_miyacca_app_src_style_color_edit_hex",
       "label": "color_edit_hex()",
       "_origin": "ast",
@@ -2672,28 +3046,6 @@
       "source_location": "L19"
     },
     {
-      "id": "crates_miyacca_app_src_style_panel_frame",
-      "label": "panel_frame()",
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "UiThemePreset",
-      "file_type": "code",
-      "norm_label": "panel_frame()",
-      "source_file": "crates/miyacca-app/src/style.rs",
-      "source_location": "L164"
-    },
-    {
-      "id": "crates_miyacca_app_src_style_root_frame",
-      "label": "root_frame()",
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "UiThemePreset",
-      "file_type": "code",
-      "norm_label": "root_frame()",
-      "source_file": "crates/miyacca-app/src/style.rs",
-      "source_location": "L179"
-    },
-    {
       "id": "crates_miyacca_app_src_style_rs_color32",
       "label": "Color32",
       "_origin": "ast",
@@ -2701,28 +3053,6 @@
       "community_name": "UiThemePreset",
       "file_type": "code",
       "norm_label": "color32",
-      "source_file": "",
-      "source_location": ""
-    },
-    {
-      "id": "crates_miyacca_app_src_style_rs_context",
-      "label": "Context",
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "UiThemePreset",
-      "file_type": "code",
-      "norm_label": "context",
-      "source_file": "",
-      "source_location": ""
-    },
-    {
-      "id": "crates_miyacca_app_src_style_rs_frame",
-      "label": "Frame",
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "UiThemePreset",
-      "file_type": "code",
-      "norm_label": "frame",
       "source_file": "",
       "source_location": ""
     },
@@ -2750,182 +3080,6 @@
     },
     {
       "id": "crates_miyacca_app_src_style_rs_ui",
-      "label": "Ui",
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "UiThemePreset",
-      "file_type": "code",
-      "norm_label": "ui",
-      "source_file": "",
-      "source_location": ""
-    },
-    {
-      "id": "crates_miyacca_app_src_views_profiles",
-      "label": "profiles.rs",
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "UiThemePreset",
-      "file_type": "code",
-      "norm_label": "profiles.rs",
-      "source_file": "crates/miyacca-app/src/views/profiles.rs",
-      "source_location": "L1"
-    },
-    {
-      "id": "crates_miyacca_app_src_views_profiles_profilesviewstate_default",
-      "label": ".default()",
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "UiThemePreset",
-      "file_type": "code",
-      "norm_label": ".default()",
-      "source_file": "crates/miyacca-app/src/views/profiles.rs",
-      "source_location": "L18"
-    },
-    {
-      "id": "crates_miyacca_app_src_views_profiles_render_profiles",
-      "label": "render_profiles()",
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "UiThemePreset",
-      "file_type": "code",
-      "norm_label": "render_profiles()",
-      "source_file": "crates/miyacca-app/src/views/profiles.rs",
-      "source_location": "L38"
-    },
-    {
-      "id": "crates_miyacca_app_src_views_profiles_rs_default",
-      "label": "Default",
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "UiThemePreset",
-      "file_type": "code",
-      "norm_label": "default",
-      "source_file": "",
-      "source_location": ""
-    },
-    {
-      "id": "crates_miyacca_app_src_views_profiles_rs_self",
-      "label": "Self",
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "UiThemePreset",
-      "file_type": "code",
-      "norm_label": "self",
-      "source_file": "",
-      "source_location": ""
-    },
-    {
-      "id": "crates_miyacca_app_src_views_profiles_rs_string",
-      "label": "String",
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "UiThemePreset",
-      "file_type": "code",
-      "norm_label": "string",
-      "source_file": "",
-      "source_location": ""
-    },
-    {
-      "id": "crates_miyacca_app_src_views_profiles_rs_ui",
-      "label": "Ui",
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "UiThemePreset",
-      "file_type": "code",
-      "norm_label": "ui",
-      "source_file": "",
-      "source_location": ""
-    },
-    {
-      "id": "crates_miyacca_app_src_views_theme_editor",
-      "label": "theme_editor.rs",
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "UiThemePreset",
-      "file_type": "code",
-      "norm_label": "theme_editor.rs",
-      "source_file": "crates/miyacca-app/src/views/theme_editor.rs",
-      "source_location": "L1"
-    },
-    {
-      "id": "crates_miyacca_app_src_views_theme_editor_render_theme_editor",
-      "label": "render_theme_editor()",
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "UiThemePreset",
-      "file_type": "code",
-      "norm_label": "render_theme_editor()",
-      "source_file": "crates/miyacca-app/src/views/theme_editor.rs",
-      "source_location": "L10"
-    },
-    {
-      "id": "crates_miyacca_app_src_views_theme_editor_rs_string",
-      "label": "String",
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "UiThemePreset",
-      "file_type": "code",
-      "norm_label": "string",
-      "source_file": "",
-      "source_location": ""
-    },
-    {
-      "id": "crates_miyacca_app_src_views_theme_editor_rs_ui",
-      "label": "Ui",
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "UiThemePreset",
-      "file_type": "code",
-      "norm_label": "ui",
-      "source_file": "",
-      "source_location": ""
-    },
-    {
-      "id": "crates_miyacca_app_src_widgets_calib_anim",
-      "label": "calib_anim.rs",
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "UiThemePreset",
-      "file_type": "code",
-      "norm_label": "calib_anim.rs",
-      "source_file": "crates/miyacca-app/src/widgets/calib_anim.rs",
-      "source_location": "L1"
-    },
-    {
-      "id": "crates_miyacca_app_src_widgets_preset_card",
-      "label": "preset_card.rs",
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "UiThemePreset",
-      "file_type": "code",
-      "norm_label": "preset_card.rs",
-      "source_file": "crates/miyacca-app/src/widgets/preset_card.rs",
-      "source_location": "L1"
-    },
-    {
-      "id": "crates_miyacca_app_src_widgets_preset_card_draw_preset_card",
-      "label": "draw_preset_card()",
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "UiThemePreset",
-      "file_type": "code",
-      "norm_label": "draw_preset_card()",
-      "source_file": "crates/miyacca-app/src/widgets/preset_card.rs",
-      "source_location": "L8"
-    },
-    {
-      "id": "crates_miyacca_app_src_widgets_preset_card_rs_response",
-      "label": "Response",
-      "_origin": "ast",
-      "community": 3,
-      "community_name": "UiThemePreset",
-      "file_type": "code",
-      "norm_label": "response",
-      "source_file": "",
-      "source_location": ""
-    },
-    {
-      "id": "crates_miyacca_app_src_widgets_preset_card_rs_ui",
       "label": "Ui",
       "_origin": "ast",
       "community": 3,
@@ -3416,6 +3570,39 @@
       "community_name": "UserModeHookBackend",
       "file_type": "code",
       "norm_label": "atomicbool",
+      "source_file": "",
+      "source_location": ""
+    },
+    {
+      "id": "crates_miyacca_app_src_main",
+      "label": "main.rs",
+      "_origin": "ast",
+      "community": 5,
+      "community_name": "UserModeHookBackend",
+      "file_type": "code",
+      "norm_label": "main.rs",
+      "source_file": "crates/miyacca-app/src/main.rs",
+      "source_location": "L1"
+    },
+    {
+      "id": "crates_miyacca_app_src_main_main",
+      "label": "main()",
+      "_origin": "ast",
+      "community": 5,
+      "community_name": "UserModeHookBackend",
+      "file_type": "code",
+      "norm_label": "main()",
+      "source_file": "crates/miyacca-app/src/main.rs",
+      "source_location": "L13"
+    },
+    {
+      "id": "crates_miyacca_app_src_main_rs_result",
+      "label": "Result",
+      "_origin": "ast",
+      "community": 5,
+      "community_name": "UserModeHookBackend",
+      "file_type": "code",
+      "norm_label": "result",
       "source_file": "",
       "source_location": ""
     },
@@ -4410,17 +4597,6 @@
       "source_location": "L152"
     },
     {
-      "id": "crates_miyacca_core_src_calibrate_calibrationsession_finalize",
-      "label": ".finalize()",
-      "_origin": "ast",
-      "community": 8,
-      "community_name": "src/calibrate.rs",
-      "file_type": "code",
-      "norm_label": ".finalize()",
-      "source_file": "crates/miyacca-core/src/calibrate.rs",
-      "source_location": "L296"
-    },
-    {
       "id": "crates_miyacca_core_src_calibrate_calibrationsession_is_complete",
       "label": ".is_complete()",
       "_origin": "ast",
@@ -4872,14 +5048,14 @@
       "source_location": ""
     },
     {
-      "id": "serde",
-      "label": "serde",
+      "id": "bins",
+      "label": "bins",
       "_origin": "semantic",
-      "community": 0,
-      "community_name": "SurfaceProfile",
+      "community": 10,
+      "community_name": "miyacca-core/src/lib.rs",
       "external": true,
       "file_type": "concept",
-      "norm_label": "serde",
+      "norm_label": "bins",
       "source_file": "",
       "type": "external"
     },
@@ -4932,14 +5108,62 @@
       "type": "external"
     },
     {
-      "id": "miyaccaapp",
-      "label": "miyaccaapp",
+      "id": "draw_follow_dot_arena",
+      "label": "draw_follow_dot_arena",
       "_origin": "semantic",
-      "community": 18,
-      "community_name": "main.rs",
+      "community": 11,
+      "community_name": "Palette",
       "external": true,
       "file_type": "concept",
-      "norm_label": "miyaccaapp",
+      "norm_label": "draw_follow_dot_arena",
+      "source_file": "",
+      "type": "external"
+    },
+    {
+      "id": "draw_polar_mini",
+      "label": "draw_polar_mini",
+      "_origin": "semantic",
+      "community": 11,
+      "community_name": "Palette",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "draw_polar_mini",
+      "source_file": "",
+      "type": "external"
+    },
+    {
+      "id": "draw_preset_card",
+      "label": "draw_preset_card",
+      "_origin": "semantic",
+      "community": 11,
+      "community_name": "Palette",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "draw_preset_card",
+      "source_file": "",
+      "type": "external"
+    },
+    {
+      "id": "egui",
+      "label": "egui",
+      "_origin": "semantic",
+      "community": 11,
+      "community_name": "Palette",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "egui",
+      "source_file": "",
+      "type": "external"
+    },
+    {
+      "id": "miyacca_core",
+      "label": "miyacca_core",
+      "_origin": "semantic",
+      "community": 11,
+      "community_name": "Palette",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "miyacca_core",
       "source_file": "",
       "type": "external"
     },
@@ -4980,18 +5204,6 @@
       "type": "external"
     },
     {
-      "id": "time",
-      "label": "time",
-      "_origin": "semantic",
-      "community": 2,
-      "community_name": "MiyaccaApp",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "time",
-      "source_file": "",
-      "type": "external"
-    },
-    {
       "id": "tray_icon",
       "label": "tray_icon",
       "_origin": "semantic",
@@ -5028,30 +5240,6 @@
       "type": "external"
     },
     {
-      "id": "egui",
-      "label": "egui",
-      "_origin": "semantic",
-      "community": 3,
-      "community_name": "UiThemePreset",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "egui",
-      "source_file": "",
-      "type": "external"
-    },
-    {
-      "id": "miyacca_core",
-      "label": "miyacca_core",
-      "_origin": "semantic",
-      "community": 3,
-      "community_name": "UiThemePreset",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "miyacca_core",
-      "source_file": "",
-      "type": "external"
-    },
-    {
       "id": "atomic",
       "label": "atomic",
       "_origin": "semantic",
@@ -5072,6 +5260,18 @@
       "external": true,
       "file_type": "concept",
       "norm_label": "crate",
+      "source_file": "",
+      "type": "external"
+    },
+    {
+      "id": "miyaccaapp",
+      "label": "miyaccaapp",
+      "_origin": "semantic",
+      "community": 5,
+      "community_name": "UserModeHookBackend",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "miyaccaapp",
       "source_file": "",
       "type": "external"
     },
@@ -5100,6 +5300,30 @@
       "type": "external"
     },
     {
+      "id": "serde",
+      "label": "serde",
+      "_origin": "semantic",
+      "community": 6,
+      "community_name": "math.rs",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "serde",
+      "source_file": "",
+      "type": "external"
+    },
+    {
+      "id": "time",
+      "label": "time",
+      "_origin": "semantic",
+      "community": 7,
+      "community_name": "RawAccelBackend",
+      "external": true,
+      "file_type": "concept",
+      "norm_label": "time",
+      "source_file": "",
+      "type": "external"
+    },
+    {
       "id": "draw_polar_and_pad",
       "label": "draw_polar_and_pad",
       "_origin": "semantic",
@@ -5112,46 +5336,35 @@
       "type": "external"
     },
     {
-      "id": "bins",
-      "label": "bins",
-      "community": 10,
-      "community_name": "miyacca-core/src/lib.rs",
+      "id": "command",
+      "label": "command",
+      "community": 18,
+      "community_name": "build.rs",
       "external": true,
       "file_type": "concept",
-      "norm_label": "bins",
+      "norm_label": "command",
       "source_file": "",
       "type": "external"
     },
     {
-      "id": "draw_follow_dot_arena",
-      "label": "draw_follow_dot_arena",
-      "community": 11,
-      "community_name": "render_calibrate",
+      "id": "env",
+      "label": "env",
+      "community": 18,
+      "community_name": "build.rs",
       "external": true,
       "file_type": "concept",
-      "norm_label": "draw_follow_dot_arena",
+      "norm_label": "env",
       "source_file": "",
       "type": "external"
     },
     {
-      "id": "draw_polar_mini",
-      "label": "draw_polar_mini",
-      "community": 3,
-      "community_name": "UiThemePreset",
+      "id": "pathbuf",
+      "label": "pathbuf",
+      "community": 18,
+      "community_name": "build.rs",
       "external": true,
       "file_type": "concept",
-      "norm_label": "draw_polar_mini",
-      "source_file": "",
-      "type": "external"
-    },
-    {
-      "id": "draw_preset_card",
-      "label": "draw_preset_card",
-      "community": 3,
-      "community_name": "UiThemePreset",
-      "external": true,
-      "file_type": "concept",
-      "norm_label": "draw_preset_card",
+      "norm_label": "pathbuf",
       "source_file": "",
       "type": "external"
     }
@@ -5166,19 +5379,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L623",
-      "weight": 1.0
-    },
-    {
-      "source": "crates_miyacca_app_src_app_build_tray",
-      "target": "crates_miyacca_app_src_app_make_crosshair_icon",
-      "relation": "calls",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "call",
-      "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L634",
+      "source_location": "L632",
       "weight": 1.0
     },
     {
@@ -5190,7 +5391,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L602",
+      "source_location": "L611",
       "weight": 1.0
     },
     {
@@ -5202,7 +5403,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L131",
+      "source_location": "L135",
       "weight": 1.0
     },
     {
@@ -5214,7 +5415,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L224",
+      "source_location": "L228",
       "weight": 1.0
     },
     {
@@ -5226,7 +5427,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L70",
+      "source_location": "L72",
       "weight": 1.0
     },
     {
@@ -5238,7 +5439,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L273",
+      "source_location": "L277",
       "weight": 1.0
     },
     {
@@ -5250,7 +5451,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L149",
+      "source_location": "L153",
       "weight": 1.0
     },
     {
@@ -5262,7 +5463,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L317",
+      "source_location": "L321",
       "weight": 1.0
     },
     {
@@ -5274,7 +5475,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L325",
+      "source_location": "L329",
       "weight": 1.0
     },
     {
@@ -5286,7 +5487,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L241",
+      "source_location": "L245",
       "weight": 1.0
     },
     {
@@ -5298,7 +5499,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L359",
+      "source_location": "L363",
       "weight": 1.0
     },
     {
@@ -5310,7 +5511,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L362",
+      "source_location": "L366",
       "weight": 1.0
     },
     {
@@ -5322,7 +5523,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L363",
+      "source_location": "L367",
       "weight": 1.0
     },
     {
@@ -5334,7 +5535,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L364",
+      "source_location": "L368",
       "weight": 1.0
     },
     {
@@ -5346,7 +5547,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L365",
+      "source_location": "L369",
       "weight": 1.0
     },
     {
@@ -5358,7 +5559,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L409",
+      "source_location": "L413",
       "weight": 1.0
     },
     {
@@ -5370,7 +5571,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L543",
+      "source_location": "L552",
       "weight": 1.0
     },
     {
@@ -5382,7 +5583,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L571",
+      "source_location": "L580",
       "weight": 1.0
     },
     {
@@ -5394,7 +5595,43 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L618",
+      "source_location": "L627",
+      "weight": 1.0
+    },
+    {
+      "source": "crates_miyacca_app_src_branding_load_logo_texture",
+      "target": "crates_miyacca_app_src_branding_decode_rgba",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "crates/miyacca-app/src/branding.rs",
+      "source_location": "L33",
+      "weight": 1.0
+    },
+    {
+      "source": "crates_miyacca_app_src_branding_tray_icon",
+      "target": "crates_miyacca_app_src_branding_decode_rgba",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "crates/miyacca-app/src/branding.rs",
+      "source_location": "L28",
+      "weight": 1.0
+    },
+    {
+      "source": "crates_miyacca_app_src_branding_window_icon",
+      "target": "crates_miyacca_app_src_branding_decode_rgba",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "crates/miyacca-app/src/branding.rs",
+      "source_location": "L19",
       "weight": 1.0
     },
     {
@@ -6630,7 +6867,7 @@
       "confidence_score": 1.0,
       "context": "field",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L40",
+      "source_location": "L41",
       "weight": 1.0
     },
     {
@@ -6642,7 +6879,7 @@
       "confidence_score": 1.0,
       "context": "field",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L41",
+      "source_location": "L42",
       "weight": 1.0
     },
     {
@@ -6654,7 +6891,7 @@
       "confidence_score": 1.0,
       "context": "field",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L43",
+      "source_location": "L44",
       "weight": 1.0
     },
     {
@@ -6666,7 +6903,7 @@
       "confidence_score": 1.0,
       "context": "field",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L44",
+      "source_location": "L45",
       "weight": 1.0
     },
     {
@@ -6678,7 +6915,7 @@
       "confidence_score": 1.0,
       "context": "field",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L50",
+      "source_location": "L51",
       "weight": 1.0
     },
     {
@@ -6690,7 +6927,7 @@
       "confidence_score": 1.0,
       "context": "field",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L51",
+      "source_location": "L52",
       "weight": 1.0
     },
     {
@@ -6702,7 +6939,7 @@
       "confidence_score": 1.0,
       "context": "field",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L52",
+      "source_location": "L53",
       "weight": 1.0
     },
     {
@@ -6714,7 +6951,7 @@
       "confidence_score": 1.0,
       "context": "field",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L53",
+      "source_location": "L54",
       "weight": 1.0
     },
     {
@@ -6726,7 +6963,7 @@
       "confidence_score": 1.0,
       "context": "field",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L57",
+      "source_location": "L58",
       "weight": 1.0
     },
     {
@@ -6738,7 +6975,7 @@
       "confidence_score": 1.0,
       "context": "field",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L60",
+      "source_location": "L61",
       "weight": 1.0
     },
     {
@@ -6750,7 +6987,19 @@
       "confidence_score": 1.0,
       "context": "field",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L62",
+      "source_location": "L63",
+      "weight": 1.0
+    },
+    {
+      "source": "crates_miyacca_app_src_app_miyaccaapp",
+      "target": "crates_miyacca_app_src_app_rs_texturehandle",
+      "relation": "references",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "field",
+      "source_file": "crates/miyacca-app/src/app.rs",
+      "source_location": "L67",
       "weight": 1.0
     },
     {
@@ -6762,7 +7011,7 @@
       "confidence_score": 1.0,
       "context": "field",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L32",
+      "source_location": "L33",
       "weight": 1.0
     },
     {
@@ -6774,7 +7023,7 @@
       "confidence_score": 1.0,
       "context": "field",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L36",
+      "source_location": "L37",
       "weight": 1.0
     },
     {
@@ -7506,7 +7755,7 @@
       "confidence_score": 1.0,
       "context": "generic_arg",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L622",
+      "source_location": "L631",
       "weight": 1.0
     },
     {
@@ -7518,7 +7767,7 @@
       "confidence_score": 1.0,
       "context": "generic_arg",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L622",
+      "source_location": "L631",
       "weight": 1.0
     },
     {
@@ -7530,7 +7779,7 @@
       "confidence_score": 1.0,
       "context": "generic_arg",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L622",
+      "source_location": "L631",
       "weight": 1.0
     },
     {
@@ -7542,7 +7791,7 @@
       "confidence_score": 1.0,
       "context": "generic_arg",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L42",
+      "source_location": "L43",
       "weight": 1.0
     },
     {
@@ -7554,7 +7803,7 @@
       "confidence_score": 1.0,
       "context": "generic_arg",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L43",
+      "source_location": "L44",
       "weight": 1.0
     },
     {
@@ -7566,7 +7815,7 @@
       "confidence_score": 1.0,
       "context": "generic_arg",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L58",
+      "source_location": "L59",
       "weight": 1.0
     },
     {
@@ -7578,7 +7827,43 @@
       "confidence_score": 1.0,
       "context": "generic_arg",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L60",
+      "source_location": "L61",
+      "weight": 1.0
+    },
+    {
+      "source": "crates_miyacca_app_src_branding_tray_icon",
+      "target": "crates_miyacca_app_src_branding_rs_box",
+      "relation": "references",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "generic_arg",
+      "source_file": "crates/miyacca-app/src/branding.rs",
+      "source_location": "L27",
+      "weight": 1.0
+    },
+    {
+      "source": "crates_miyacca_app_src_branding_tray_icon",
+      "target": "crates_miyacca_app_src_branding_rs_error",
+      "relation": "references",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "generic_arg",
+      "source_file": "crates/miyacca-app/src/branding.rs",
+      "source_location": "L27",
+      "weight": 1.0
+    },
+    {
+      "source": "crates_miyacca_app_src_branding_tray_icon",
+      "target": "icon",
+      "relation": "references",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "generic_arg",
+      "source_file": "crates/miyacca-app/src/branding.rs",
+      "source_location": "L27",
       "weight": 1.0
     },
     {
@@ -8182,8 +8467,44 @@
       "weight": 1.0
     },
     {
+      "source": "crates_miyacca_app_build",
+      "target": "env",
+      "relation": "imports_from",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "import",
+      "source_file": "crates/miyacca-app/build.rs",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "crates_miyacca_app_build",
+      "target": "pathbuf",
+      "relation": "imports_from",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "import",
+      "source_file": "crates/miyacca-app/build.rs",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
+      "source": "crates_miyacca_app_build",
+      "target": "command",
+      "relation": "imports_from",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "import",
+      "source_file": "crates/miyacca-app/build.rs",
+      "source_location": "L3",
+      "weight": 1.0
+    },
+    {
       "source": "crates_miyacca_app_src_app",
-      "target": "crates_miyacca_app_src_style",
+      "target": "crates_miyacca_app_src_branding",
       "relation": "imports_from",
       "_origin": "ast",
       "confidence": "EXTRACTED",
@@ -8202,7 +8523,7 @@
       "confidence_score": 1.0,
       "context": "import",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L12",
+      "source_location": "L13",
       "weight": 1.0
     },
     {
@@ -8214,7 +8535,7 @@
       "confidence_score": 1.0,
       "context": "import",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L17",
+      "source_location": "L18",
       "weight": 1.0
     },
     {
@@ -8226,24 +8547,12 @@
       "confidence_score": 1.0,
       "context": "import",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L18",
-      "weight": 1.0
-    },
-    {
-      "source": "crates_miyacca_app_src_app",
-      "target": "time",
-      "relation": "imports_from",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "import",
-      "source_file": "crates/miyacca-app/src/app.rs",
       "source_location": "L19",
       "weight": 1.0
     },
     {
       "source": "crates_miyacca_app_src_app",
-      "target": "calibrate",
+      "target": "crates_miyacca_app_src_style",
       "relation": "imports_from",
       "_origin": "ast",
       "confidence": "EXTRACTED",
@@ -8255,7 +8564,7 @@
     },
     {
       "source": "crates_miyacca_app_src_app",
-      "target": "menu",
+      "target": "time",
       "relation": "imports_from",
       "_origin": "ast",
       "confidence": "EXTRACTED",
@@ -8267,7 +8576,7 @@
     },
     {
       "source": "crates_miyacca_app_src_app",
-      "target": "tray_icon",
+      "target": "menu",
       "relation": "imports_from",
       "_origin": "ast",
       "confidence": "EXTRACTED",
@@ -8279,7 +8588,19 @@
     },
     {
       "source": "crates_miyacca_app_src_app",
-      "target": "crates_miyacca_app_src_views_dashboard",
+      "target": "tray_icon",
+      "relation": "imports_from",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "import",
+      "source_file": "crates/miyacca-app/src/app.rs",
+      "source_location": "L22",
+      "weight": 1.0
+    },
+    {
+      "source": "crates_miyacca_app_src_app",
+      "target": "calibrate",
       "relation": "imports_from",
       "_origin": "ast",
       "confidence": "EXTRACTED",
@@ -8291,7 +8612,7 @@
     },
     {
       "source": "crates_miyacca_app_src_app",
-      "target": "crates_miyacca_app_src_views_profiles",
+      "target": "crates_miyacca_app_src_views_dashboard",
       "relation": "imports_from",
       "_origin": "ast",
       "confidence": "EXTRACTED",
@@ -8303,7 +8624,7 @@
     },
     {
       "source": "crates_miyacca_app_src_app",
-      "target": "crates_miyacca_app_src_views_theme_editor",
+      "target": "crates_miyacca_app_src_views_profiles",
       "relation": "imports_from",
       "_origin": "ast",
       "confidence": "EXTRACTED",
@@ -8315,7 +8636,7 @@
     },
     {
       "source": "crates_miyacca_app_src_app",
-      "target": "crates_miyacca_app_src_widgets_icons",
+      "target": "crates_miyacca_app_src_views_theme_editor",
       "relation": "imports_from",
       "_origin": "ast",
       "confidence": "EXTRACTED",
@@ -8327,7 +8648,7 @@
     },
     {
       "source": "crates_miyacca_app_src_app",
-      "target": "egui",
+      "target": "crates_miyacca_app_src_widgets_icons",
       "relation": "imports_from",
       "_origin": "ast",
       "confidence": "EXTRACTED",
@@ -8339,7 +8660,7 @@
     },
     {
       "source": "crates_miyacca_app_src_app",
-      "target": "miyacca_core",
+      "target": "egui",
       "relation": "imports_from",
       "_origin": "ast",
       "confidence": "EXTRACTED",
@@ -8350,20 +8671,68 @@
       "weight": 1.0
     },
     {
+      "source": "crates_miyacca_app_src_app",
+      "target": "miyacca_core",
+      "relation": "imports_from",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "import",
+      "source_file": "crates/miyacca-app/src/app.rs",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "crates_miyacca_app_src_branding",
+      "target": "egui",
+      "relation": "imports_from",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "import",
+      "source_file": "crates/miyacca-app/src/branding.rs",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "crates_miyacca_app_src_branding",
+      "target": "icon",
+      "relation": "imports_from",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "import",
+      "source_file": "crates/miyacca-app/src/branding.rs",
+      "source_location": "L2",
+      "weight": 1.0
+    },
+    {
       "source": "crates_miyacca_app_src_main",
-      "target": "miyaccaapp",
+      "target": "egui",
       "relation": "imports_from",
       "_origin": "ast",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "context": "import",
       "source_file": "crates/miyacca-app/src/main.rs",
-      "source_location": "L8",
+      "source_location": "L10",
       "weight": 1.0
     },
     {
       "source": "crates_miyacca_app_src_main",
-      "target": "egui",
+      "target": "arc",
+      "relation": "imports_from",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "import",
+      "source_file": "crates/miyacca-app/src/main.rs",
+      "source_location": "L11",
+      "weight": 1.0
+    },
+    {
+      "source": "crates_miyacca_app_src_main",
+      "target": "miyaccaapp",
       "relation": "imports_from",
       "_origin": "ast",
       "confidence": "EXTRACTED",
@@ -9270,7 +9639,7 @@
       "confidence_score": 1.0,
       "context": "parameter_type",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L333",
+      "source_location": "L337",
       "weight": 1.0
     },
     {
@@ -9282,7 +9651,7 @@
       "confidence_score": 1.0,
       "context": "parameter_type",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L165",
+      "source_location": "L169",
       "weight": 1.0
     },
     {
@@ -9294,7 +9663,7 @@
       "confidence_score": 1.0,
       "context": "parameter_type",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L69",
+      "source_location": "L71",
       "weight": 1.0
     },
     {
@@ -9306,7 +9675,7 @@
       "confidence_score": 1.0,
       "context": "parameter_type",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L290",
+      "source_location": "L294",
       "weight": 1.0
     },
     {
@@ -9318,7 +9687,7 @@
       "confidence_score": 1.0,
       "context": "parameter_type",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L229",
+      "source_location": "L233",
       "weight": 1.0
     },
     {
@@ -9330,7 +9699,7 @@
       "confidence_score": 1.0,
       "context": "parameter_type",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L348",
+      "source_location": "L352",
       "weight": 1.0
     },
     {
@@ -9342,7 +9711,7 @@
       "confidence_score": 1.0,
       "context": "parameter_type",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L348",
+      "source_location": "L352",
       "weight": 1.0
     },
     {
@@ -9354,7 +9723,7 @@
       "confidence_score": 1.0,
       "context": "parameter_type",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L585",
+      "source_location": "L594",
       "weight": 1.0
     },
     {
@@ -9366,7 +9735,19 @@
       "confidence_score": 1.0,
       "context": "parameter_type",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L616",
+      "source_location": "L625",
+      "weight": 1.0
+    },
+    {
+      "source": "crates_miyacca_app_src_branding_load_logo_texture",
+      "target": "crates_miyacca_app_src_branding_rs_context",
+      "relation": "references",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "parameter_type",
+      "source_file": "crates/miyacca-app/src/branding.rs",
+      "source_location": "L32",
       "weight": 1.0
     },
     {
@@ -10638,7 +11019,7 @@
       "confidence_score": 1.0,
       "context": "return_type",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L622",
+      "source_location": "L631",
       "weight": 1.0
     },
     {
@@ -10650,7 +11031,7 @@
       "confidence_score": 1.0,
       "context": "return_type",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L592",
+      "source_location": "L601",
       "weight": 1.0
     },
     {
@@ -10662,19 +11043,7 @@
       "confidence_score": 1.0,
       "context": "return_type",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L601",
-      "weight": 1.0
-    },
-    {
-      "source": "crates_miyacca_app_src_app_make_crosshair_icon",
-      "target": "icon",
-      "relation": "references",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "return_type",
-      "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L650",
+      "source_location": "L610",
       "weight": 1.0
     },
     {
@@ -10686,7 +11055,55 @@
       "confidence_score": 1.0,
       "context": "return_type",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L69",
+      "source_location": "L71",
+      "weight": 1.0
+    },
+    {
+      "source": "crates_miyacca_app_src_branding_decode_rgba",
+      "target": "crates_miyacca_app_src_branding_rs_vec",
+      "relation": "references",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "return_type",
+      "source_file": "crates/miyacca-app/src/branding.rs",
+      "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "crates_miyacca_app_src_branding_load_logo_texture",
+      "target": "crates_miyacca_app_src_branding_rs_texturehandle",
+      "relation": "references",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "return_type",
+      "source_file": "crates/miyacca-app/src/branding.rs",
+      "source_location": "L32",
+      "weight": 1.0
+    },
+    {
+      "source": "crates_miyacca_app_src_branding_tray_icon",
+      "target": "crates_miyacca_app_src_branding_rs_result",
+      "relation": "references",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "return_type",
+      "source_file": "crates/miyacca-app/src/branding.rs",
+      "source_location": "L27",
+      "weight": 1.0
+    },
+    {
+      "source": "crates_miyacca_app_src_branding_window_icon",
+      "target": "icondata",
+      "relation": "references",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "return_type",
+      "source_file": "crates/miyacca-app/src/branding.rs",
+      "source_location": "L18",
       "weight": 1.0
     },
     {
@@ -10698,7 +11115,7 @@
       "confidence_score": 1.0,
       "context": "return_type",
       "source_file": "crates/miyacca-app/src/main.rs",
-      "source_location": "L11",
+      "source_location": "L13",
       "weight": 1.0
     },
     {
@@ -11951,6 +12368,17 @@
       "weight": 1.0
     },
     {
+      "source": "crates_miyacca_app_build",
+      "target": "crates_miyacca_app_build_main",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "crates/miyacca-app/build.rs",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
       "source": "crates_miyacca_app_src_app",
       "target": "crates_miyacca_app_src_app_tab",
       "relation": "contains",
@@ -11958,7 +12386,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L24",
+      "source_location": "L25",
       "weight": 1.0
     },
     {
@@ -11969,7 +12397,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L31",
+      "source_location": "L32",
       "weight": 1.0
     },
     {
@@ -11980,7 +12408,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L39",
+      "source_location": "L40",
       "weight": 1.0
     },
     {
@@ -11991,7 +12419,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L585",
+      "source_location": "L594",
       "weight": 1.0
     },
     {
@@ -12002,7 +12430,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L592",
+      "source_location": "L601",
       "weight": 1.0
     },
     {
@@ -12013,7 +12441,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L601",
+      "source_location": "L610",
       "weight": 1.0
     },
     {
@@ -12024,7 +12452,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L616",
+      "source_location": "L625",
       "weight": 1.0
     },
     {
@@ -12035,18 +12463,73 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L622",
+      "source_location": "L631",
       "weight": 1.0
     },
     {
-      "source": "crates_miyacca_app_src_app",
-      "target": "crates_miyacca_app_src_app_make_crosshair_icon",
+      "source": "crates_miyacca_app_src_branding",
+      "target": "crates_miyacca_app_src_branding_window_icon",
       "relation": "contains",
       "_origin": "ast",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
-      "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L650",
+      "source_file": "crates/miyacca-app/src/branding.rs",
+      "source_location": "L18",
+      "weight": 1.0
+    },
+    {
+      "source": "crates_miyacca_app_src_branding",
+      "target": "crates_miyacca_app_src_branding_tray_icon",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "crates/miyacca-app/src/branding.rs",
+      "source_location": "L27",
+      "weight": 1.0
+    },
+    {
+      "source": "crates_miyacca_app_src_branding",
+      "target": "crates_miyacca_app_src_branding_load_logo_texture",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "crates/miyacca-app/src/branding.rs",
+      "source_location": "L32",
+      "weight": 1.0
+    },
+    {
+      "source": "crates_miyacca_app_src_branding",
+      "target": "crates_miyacca_app_src_branding_logo_png",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "crates/miyacca-app/src/branding.rs",
+      "source_location": "L4",
+      "weight": 1.0
+    },
+    {
+      "source": "crates_miyacca_app_src_branding",
+      "target": "crates_miyacca_app_src_branding_badge_png",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "crates/miyacca-app/src/branding.rs",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "crates_miyacca_app_src_branding",
+      "target": "crates_miyacca_app_src_branding_decode_rgba",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "crates/miyacca-app/src/branding.rs",
+      "source_location": "L7",
       "weight": 1.0
     },
     {
@@ -12057,7 +12540,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "crates/miyacca-app/src/main.rs",
-      "source_location": "L11",
+      "source_location": "L13",
       "weight": 1.0
     },
     {
@@ -13476,7 +13959,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "docs/ARCHITECTURE.md",
-      "source_location": "L13",
+      "source_location": "L14",
       "weight": 1.0
     },
     {
@@ -13487,7 +13970,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "docs/ARCHITECTURE.md",
-      "source_location": "L26",
+      "source_location": "L27",
       "weight": 1.0
     },
     {
@@ -13663,40 +14146,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "README.md",
-      "source_location": "L1",
-      "weight": 1.0
-    },
-    {
-      "source": "readme_miyacca_mouse_calibration",
-      "target": "readme_core_features",
-      "relation": "contains",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "README.md",
-      "source_location": "L20",
-      "weight": 1.0
-    },
-    {
-      "source": "readme_miyacca_mouse_calibration",
-      "target": "readme_architecture_overview",
-      "relation": "contains",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "README.md",
-      "source_location": "L34",
-      "weight": 1.0
-    },
-    {
-      "source": "readme_miyacca_mouse_calibration",
-      "target": "readme_quick_start",
-      "relation": "contains",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "README.md",
-      "source_location": "L54",
+      "source_location": "L9",
       "weight": 1.0
     },
     {
@@ -13707,7 +14157,40 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "README.md",
-      "source_location": "L9",
+      "source_location": "L17",
+      "weight": 1.0
+    },
+    {
+      "source": "readme_miyacca_mouse_calibration",
+      "target": "readme_core_features",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "README.md",
+      "source_location": "L28",
+      "weight": 1.0
+    },
+    {
+      "source": "readme_miyacca_mouse_calibration",
+      "target": "readme_architecture_overview",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "README.md",
+      "source_location": "L42",
+      "weight": 1.0
+    },
+    {
+      "source": "readme_miyacca_mouse_calibration",
+      "target": "readme_quick_start",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "README.md",
+      "source_location": "L62",
       "weight": 1.0
     },
     {
@@ -13718,7 +14201,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "README.md",
-      "source_location": "L56",
+      "source_location": "L64",
       "weight": 1.0
     },
     {
@@ -13729,7 +14212,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "README.md",
-      "source_location": "L61",
+      "source_location": "L69",
       "weight": 1.0
     },
     {
@@ -13740,7 +14223,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "README.md",
-      "source_location": "L68",
+      "source_location": "L76",
       "weight": 1.0
     },
     {
@@ -13751,7 +14234,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L332",
+      "source_location": "L336",
       "weight": 1.0
     },
     {
@@ -13883,7 +14366,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L117",
+      "source_location": "L121",
       "weight": 1.0
     },
     {
@@ -13894,7 +14377,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L134",
+      "source_location": "L138",
       "weight": 1.0
     },
     {
@@ -13905,7 +14388,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L165",
+      "source_location": "L169",
       "weight": 1.0
     },
     {
@@ -13916,7 +14399,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L229",
+      "source_location": "L233",
       "weight": 1.0
     },
     {
@@ -13927,7 +14410,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L244",
+      "source_location": "L248",
       "weight": 1.0
     },
     {
@@ -13938,7 +14421,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L290",
+      "source_location": "L294",
       "weight": 1.0
     },
     {
@@ -13949,7 +14432,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L333",
+      "source_location": "L337",
       "weight": 1.0
     },
     {
@@ -13960,7 +14443,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L348",
+      "source_location": "L352",
       "weight": 1.0
     },
     {
@@ -13971,7 +14454,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L69",
+      "source_location": "L71",
       "weight": 1.0
     },
     {
@@ -15071,7 +15554,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "README.md",
-      "source_location": "L47",
+      "source_location": "L55",
       "weight": 1.0
     },
     {
@@ -15082,7 +15565,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "README.md",
-      "source_location": "L48",
+      "source_location": "L56",
       "weight": 1.0
     },
     {
@@ -15093,7 +15576,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "README.md",
-      "source_location": "L49",
+      "source_location": "L57",
       "weight": 1.0
     },
     {
@@ -15104,7 +15587,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "README.md",
-      "source_location": "L50",
+      "source_location": "L58",
       "weight": 1.0
     },
     {
@@ -15116,7 +15599,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L219",
+      "source_location": "L223",
       "weight": 1.0
     },
     {
@@ -15128,7 +15611,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L80",
+      "source_location": "L82",
       "weight": 1.0
     },
     {
@@ -15140,7 +15623,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L81",
+      "source_location": "L83",
       "weight": 1.0
     },
     {
@@ -15152,7 +15635,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L83",
+      "source_location": "L85",
       "weight": 1.0
     },
     {
@@ -15164,7 +15647,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L251",
+      "source_location": "L255",
       "weight": 1.0
     },
     {
@@ -15176,7 +15659,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L356",
+      "source_location": "L360",
       "weight": 1.0
     },
     {
@@ -15188,7 +15671,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L398",
+      "source_location": "L402",
       "weight": 1.0
     },
     {
@@ -15200,7 +15683,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L404",
+      "source_location": "L408",
       "weight": 1.0
     },
     {
@@ -15212,7 +15695,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L433",
+      "source_location": "L442",
       "weight": 1.0
     },
     {
@@ -15224,7 +15707,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L463",
+      "source_location": "L472",
       "weight": 1.0
     },
     {
@@ -15236,7 +15719,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L506",
+      "source_location": "L515",
       "weight": 1.0
     },
     {
@@ -15248,7 +15731,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L529",
+      "source_location": "L538",
       "weight": 1.0
     },
     {
@@ -15260,7 +15743,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L548",
+      "source_location": "L557",
       "weight": 1.0
     },
     {
@@ -15272,7 +15755,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "crates/miyacca-app/src/app.rs",
-      "source_location": "L565",
+      "source_location": "L574",
       "weight": 1.0
     },
     {
@@ -15625,5 +16108,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "34e2bd735ec0b8a6532f382a61ae9913f6365f7351b37d55a0f3b79a119e55e4"
+  "built_at_commit": "204e623eb2bdc6c9325a8b0b40dda969330f9d230bd915c7248b268d452af6ff"
 }

@@ -2191,6 +2191,7 @@ dependencies = [
  "eframe",
  "miyacca-core",
  "miyacca-platform",
+ "png 0.18.1",
  "rfd",
  "serde_json",
  "tray-icon",

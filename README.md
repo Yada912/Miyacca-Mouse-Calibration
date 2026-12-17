@@ -1,3 +1,11 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/miyacca-logo.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/miyacca-logo-light.svg" />
+    <img src="assets/miyacca-logo-light.svg" alt="Miyacca Mouse Calibration logo" width="88" />
+  </picture>
+</p>
+
 # Miyacca Mouse Calibration
 
 A lightweight Windows mouse surface-calibration tool written in Rust. Built for working on uneven, textured, glossy, or angled surfaces without losing consistent cursor feel.

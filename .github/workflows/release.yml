@@ -26,6 +26,7 @@ jobs:
           $stage = "miyacca-$tag-windows-x86_64"
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
           Copy-Item "target\release\miyacca.exe" "$stage\"
+          Copy-Item -Recurse "assets" "$stage\assets"
           Copy-Item -Recurse "presets" "$stage\presets"
           Copy-Item "LICENSE" "$stage\"
           Copy-Item "README.md" "$stage\"

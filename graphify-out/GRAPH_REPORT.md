@@ -1,23 +1,23 @@
 # Graph Report - Miyacca-Mouse-Calibration  (2026-12-17)
 
 ## Corpus Check
-- 46 files · ~20,025 words
+- 48 files · ~20,878 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 2 file(s) not represented in the graph (top: (none) 2)
+- Unclassified: 4 file(s) not represented in the graph (top: (none) 2, .ico 1, .rc 1)
 
 ## Summary
-- 456 nodes · 897 edges · 24 communities (17 shown, 7 thin omitted)
+- 475 nodes · 920 edges · 24 communities (17 shown, 7 thin omitted)
 - Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 43 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `34e2bd73`
+- Built from commit: `204e623e`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - SurfaceProfile
-- polar_diff.rs
+- branding.rs
 - MiyaccaApp
 - UiThemePreset
 - BackendManager
@@ -27,19 +27,18 @@
 - src/calibrate.rs
 - dashboard.rs
 - miyacca-core/src/lib.rs
-- render_calibrate
+- Palette
 - AGENTS.md
 - current_foreground_app
 - miyacca-app
 - Contributing to Miyacca Mouse Calibration
-- main.rs
 - bug_report.md
 - feature_request.md
 - PULL_REQUEST_TEMPLATE.md
 
 ## God Nodes (most connected - your core abstractions)
 1. `SurfaceProfile` - 32 edges
-2. `MiyaccaApp` - 26 edges
+2. `MiyaccaApp` - 27 edges
 3. `UiThemePreset` - 26 edges
 4. `Palette` - 24 edges
 5. `render_calibrate()` - 17 edges
@@ -50,15 +49,15 @@
 10. `BackendManager` - 15 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `render_calibrate()` --calls--> `panel_frame()`  [INFERRED]
-  crates/miyacca-app/src/views/calibrate.rs → crates/miyacca-app/src/style.rs
-- `render_fullscreen_arena()` --calls--> `panel_frame()`  [INFERRED]
-  crates/miyacca-app/src/views/calibrate.rs → crates/miyacca-app/src/style.rs
+- `render_theme_editor()` --calls--> `color_edit_hex()`  [INFERRED]
+  crates/miyacca-app/src/views/theme_editor.rs → crates/miyacca-app/src/style.rs
 - `render_panel()` --calls--> `panel_frame()`  [INFERRED]
   crates/miyacca-app/src/views/dashboard.rs → crates/miyacca-app/src/style.rs
 - `render_calibrate()` --calls--> `icon_pill_button()`  [INFERRED]
   crates/miyacca-app/src/views/calibrate.rs → crates/miyacca-app/src/widgets/icons.rs
 - `render_calibrate()` --calls--> `keycap_badge()`  [INFERRED]
+  crates/miyacca-app/src/views/calibrate.rs → crates/miyacca-app/src/widgets/icons.rs
+- `render_fullscreen_arena()` --calls--> `icon_pill_button()`  [INFERRED]
   crates/miyacca-app/src/views/calibrate.rs → crates/miyacca-app/src/widgets/icons.rs
 
 ## Import Cycles
@@ -70,32 +69,32 @@
 Cohesion: 0.15
 Nodes (6): AppConfig, AppRule, default_anti_cheat_watchlist(), DeviceKind, MouseDeviceSpec, SurfaceProfile
 
-### Community 1 - "polar_diff.rs"
-Cohesion: 0.26
-Nodes (8): draw_dashed_circle(), draw_live_comparison_pad(), draw_polar_and_pad(), draw_polar_mini(), draw_polar_radar(), draw_trail_in_box(), legend_dot(), paint_radial_fill()
+### Community 1 - "branding.rs"
+Cohesion: 0.17
+Nodes (6): BADGE_PNG, decode_rgba(), load_logo_texture(), LOGO_PNG, tray_icon(), window_icon()
 
 ### Community 2 - "MiyaccaApp"
 Cohesion: 0.07
-Nodes (12): build_tray(), config_path(), load_config(), make_crosshair_icon(), MiyaccaApp, push_trail(), save_config(), Tab (+4 more)
+Nodes (12): build_tray(), config_path(), load_config(), MiyaccaApp, push_trail(), save_config(), Tab, TrayHandles (+4 more)
 
 ### Community 3 - "UiThemePreset"
-Cohesion: 0.06
-Nodes (27): apply_theme_to_ctx(), color_edit_hex(), hex_to_color(), Palette, panel_frame(), root_frame(), ProfilesAction, ProfilesViewState (+19 more)
+Cohesion: 0.11
+Nodes (17): color_edit_hex(), hex_to_color(), default_geometry(), default_layout(), default_typography(), format_hex_rgb(), LayoutDensity, LayoutDirection (+9 more)
 
 ### Community 4 - "BackendManager"
 Cohesion: 0.18
 Nodes (4): BackendPreference, BackendManager, BackendStatus, CalibrationBackend
 
 ### Community 5 - "UserModeHookBackend"
-Cohesion: 0.12
-Nodes (4): HOOK_STATE, HookSharedState, is_kill_switch_pressed(), UserModeHookBackend
+Cohesion: 0.10
+Nodes (5): main(), HOOK_STATE, HookSharedState, is_kill_switch_pressed(), UserModeHookBackend
 
 ### Community 6 - "math.rs"
 Cohesion: 0.08
 Nodes (16): apply_angle_snap(), FractionalAccumulator, LowPass, MotionProcessor, OneEuroFilter, smoothing_factor(), SpikeClamp, avg_bins() (+8 more)
 
 ### Community 7 - "RawAccelBackend"
-Cohesion: 0.18
+Cohesion: 0.17
 Nodes (6): active_settings_path(), query_rawaccel_driver_version(), RAWACCEL_WRITE_COOLDOWN, RawAccelBackend, RawAccelVersion, write_via_writer_exe()
 
 ### Community 8 - "src/calibrate.rs"
@@ -108,11 +107,11 @@ Nodes (11): DashboardAction, DashboardContext, format_signed_pct(), merge(), ren
 
 ### Community 10 - "miyacca-core/src/lib.rs"
 Cohesion: 0.08
-Nodes (7): rawaccel_projection_contains_verified_keys(), CalibrationDiff, diff_summary(), project_to_rawaccel(), enumerate_mice(), extract_vid_pid(), infer_device_kind()
+Nodes (6): rawaccel_projection_contains_verified_keys(), CalibrationDiff, project_to_rawaccel(), enumerate_mice(), extract_vid_pid(), infer_device_kind()
 
-### Community 11 - "render_calibrate"
-Cohesion: 0.17
-Nodes (6): CalibrateAction, CalibrateState, finalize_named(), render_calibrate(), render_fullscreen_arena(), draw_follow_dot_arena()
+### Community 11 - "Palette"
+Cohesion: 0.06
+Nodes (24): Palette, panel_frame(), root_frame(), CalibrateAction, CalibrateState, finalize_named(), render_calibrate(), render_fullscreen_arena() (+16 more)
 
 ### Community 12 - "AGENTS.md"
 Cohesion: 0.06
@@ -135,24 +134,24 @@ Cohesion: 0.50
 Nodes (3): Environment, Expected vs Actual Behavior, Steps to Reproduce
 
 ## Knowledge Gaps
-- **36 isolated node(s):** `COMPASS_ANGLES_DEG`, `COMPASS_LABELS`, `MAX_TRAIL_POINTS`, `BINS`, `MIN_EFFECTIVE_GAIN` (+31 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 146 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **38 isolated node(s):** `LOGO_PNG`, `BADGE_PNG`, `COMPASS_ANGLES_DEG`, `COMPASS_LABELS`, `MAX_TRAIL_POINTS` (+33 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 159 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **7 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `SurfaceProfile` connect `SurfaceProfile` to `polar_diff.rs`, `MiyaccaApp`, `UiThemePreset`, `BackendManager`, `UserModeHookBackend`, `math.rs`, `RawAccelBackend`, `src/calibrate.rs`, `miyacca-core/src/lib.rs`, `render_calibrate`?**
-  _High betweenness centrality (0.214) - this node is a cross-community bridge._
-- **Why does `MiyaccaApp` connect `MiyaccaApp` to `SurfaceProfile`, `UiThemePreset`, `BackendManager`, `math.rs`, `render_calibrate`?**
-  _High betweenness centrality (0.134) - this node is a cross-community bridge._
-- **Why does `UiThemePreset` connect `UiThemePreset` to `SurfaceProfile`, `render_calibrate`?**
-  _High betweenness centrality (0.092) - this node is a cross-community bridge._
+- **Why does `SurfaceProfile` connect `SurfaceProfile` to `MiyaccaApp`, `BackendManager`, `UserModeHookBackend`, `math.rs`, `RawAccelBackend`, `miyacca-core/src/lib.rs`, `Palette`?**
+  _High betweenness centrality (0.199) - this node is a cross-community bridge._
+- **Why does `MiyaccaApp` connect `MiyaccaApp` to `SurfaceProfile`, `Palette`, `BackendManager`, `math.rs`?**
+  _High betweenness centrality (0.138) - this node is a cross-community bridge._
+- **Why does `UiThemePreset` connect `UiThemePreset` to `SurfaceProfile`, `MiyaccaApp`, `Palette`?**
+  _High betweenness centrality (0.088) - this node is a cross-community bridge._
 - **Are the 6 inferred relationships involving `render_calibrate()` (e.g. with `.update()` and `panel_frame()`) actually correct?**
   _`render_calibrate()` has 6 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `COMPASS_ANGLES_DEG`, `COMPASS_LABELS`, `MAX_TRAIL_POINTS` to the rest of the system?**
-  _36 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **What connects `LOGO_PNG`, `BADGE_PNG`, `COMPASS_ANGLES_DEG` to the rest of the system?**
+  _38 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `SurfaceProfile` be split into smaller, more focused modules?**
-  _Cohesion score 0.1452991452991453 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.14814814814814814 - nodes in this community are weakly interconnected._
 - **Should `MiyaccaApp` be split into smaller, more focused modules?**
   _Cohesion score 0.0700354609929078 - nodes in this community are weakly interconnected._

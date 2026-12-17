@@ -9,6 +9,7 @@ Miyacca is split into three focused crates to keep math pure, Windows integratio
 | `miyacca-core` | Pure Rust math, filters, solvers, profiles, RawAccel projection, UI theme schema | `PolarGainCurve`, `MotionProcessor`, `CalibrationSession`, `SurfaceProfile`, `AppRule`, `UiThemePreset` |
 | `miyacca-platform` | Windows Raw Input capture, RawAccel driver bridge, fallback hook, app watcher, device discovery | `BackendManager`, `CalibrationBackend`, `RawAccelBackend`, `UserModeHookBackend`, `RawMouseSample` |
 | `miyacca-app` | `eframe`/`egui 0.31` window + `tray-icon` menu + animated calibration & live JSON theme editor | `MiyaccaApp`, `Palette`, `draw_polar_and_pad`, `draw_calibration_animation` |
+| `assets/` | Project brand & icon resources (dark/light SVG, transparent & badge PNGs, Windows `.ico`/`.rc`) | `miyacca-logo.svg`, `miyacca-logo.png`, `miyacca-icon-badge.png`, `miyacca.ico` |
 
 ## 2. Real-Time Math Pipeline
 
